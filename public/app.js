@@ -36,6 +36,7 @@ const today = () => cur().days.find(d => d.date === state.date) || cur().days[0]
 function defaultHour(d) {
   const n = state.now;
   if (d.date === n.date && d.light.some(h => h.hour === n.hour)) return n.hour;
+  if (d.win && d.win.out) { const bad = d.win.best.hs.find(h => h.danger) || d.light.find(h => h.danger); if (bad) return bad.hour; }   // a day to stay out opens on why
   if (d.win) return d.win.best.hs[Math.floor((d.win.best.hs.length - 1) / 2)].hour;
   return d.light[d.light.length - 1].hour;
 }

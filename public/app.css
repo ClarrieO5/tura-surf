@@ -29,7 +29,7 @@ button.pick:active,.line:active,.names button:active,.trio button:active,button.
 .t1{--c:var(--r1)}.t2{--c:var(--r2)}.t3{--c:var(--r3)}.t4{--c:var(--r4)}.t5{--c:var(--r5)}
 
 /* top: the sky carries on up behind the beach name and the days */
-.top{position:sticky;top:0;z-index:3;background:var(--sky);padding-top:env(safe-area-inset-top);transition:background .5s}
+.top{position:sticky;top:0;z-index:3;background:var(--sky);background:color-mix(in srgb,var(--sky) 98.5%,transparent);/* not quite solid: a solid bar over the 3D picture made Chrome cut its bottom off */padding-top:env(safe-area-inset-top);transition:background .5s}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px 8px 16px}
 .beach{position:relative;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:start;align-content:center;gap:2px 8px;min-height:52px;padding-block:2px}
 .yo{grid-column:1/-1;font-size:15px;font-weight:650;line-height:1.2;color:var(--aqua);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
