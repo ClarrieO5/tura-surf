@@ -19,9 +19,21 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div class="hello" id="hello" role="dialog" aria-modal="true" aria-labelledby="ask" hidden>
+  <img src="welcome.webp" alt="" width="900" height="1600">
+  <form id="nameForm" hidden autocomplete="on">
+    <p class="brand">Tura Surf</p>
+    <label for="name" id="ask">What’s your name?</label>
+    <input id="name" name="given-name" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+    <button class="btn wide" id="nameGo">Let’s go</button>
+    <button class="link" type="button" id="nameSkip">Skip</button>
+    <p class="tiny">Your name stays on this phone.</p>
+  </form>
+  <button class="hi" id="hi" hidden><span class="hi1" id="hi1"></span><span class="hi2" id="hi2" aria-live="polite"></span></button>
+</div>
 <header class="top" id="top">
   <div class="bar">
-    <div class="beach"><h1 id="beachName">Tura Beach</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><select id="beach" aria-label="Choose a beach"></select></div>
+    <div class="beach"><p class="yo" id="yo" hidden></p><h1 id="beachName">Tura Beach</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><select id="beach" aria-label="Choose a beach"></select></div>
     <div class="rider" role="group" aria-label="Rate the surf for"><button data-rider="beginner" aria-pressed="true">Beginner</button><button data-rider="confident" aria-pressed="false">Confident</button></div>
   </div>
   <div class="days" id="days" role="group" aria-label="Choose a day" hidden></div>
@@ -70,6 +82,7 @@
 
   <section data-tab="more" hidden>
     <div class="pad stack">
+      <div class="who"><h2>Who’s surfing?</h2><p class="soft">Each person keeps their own beach and level.</p><div class="names" id="names"></div><div class="duo"><button class="line" id="addName">Add a mate</button><button class="line" id="editName">Change name</button></div><button class="link" id="dropName" hidden></button></div>
       <div class="alert"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Okay or better</option><option value="6" selected>Good or better</option><option value="8">Cracking only</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
       <div class="fold">
         <details><summary>What the colours mean</summary><div class="body"><ul class="key"><li><b class="pill p5">8+</b>Cracking</li><li><b class="pill p4">6–8</b>Good</li><li><b class="pill p3">4–6</b>Okay</li><li><b class="pill p2">2–4</b>Poor</li><li><b class="pill p1">0–2</b>Not worth it, or not safe</li></ul></div></details>

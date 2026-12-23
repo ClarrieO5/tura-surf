@@ -1,5 +1,6 @@
 import { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, metres, clock, clockMin, span, shortSpan, shortWhy, esc, suit, uvWord, gapWord, windWord, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll } from './model.js';
 import { createScene, skyTop } from './scene3d.js';
+import { cleanName, greet } from './greet.js';
 
 /* ---------- load and save ---------- */
 const store = {
@@ -145,7 +146,7 @@ function render() {
   $('patrol').innerHTML = `${spot.patrol ? '<b>Lifeguards</b> in the summer holidays, usually 9 am to 5 pm.' : `<b>No lifeguards</b> on the council list. Closest: ${spot.id === 'cuttagee' ? 'Camel Rock and Tathra' : 'Short Point and Main Beach'}.`} <a href="${spot.url}" target="_blank" rel="noopener">Check today on Beachsafe</a>`;
   $('updated').textContent = 'Forecast loaded ' + new Date(state.data.at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' });
   $('stale').hidden = !state.saved;
-  tuneBox(); alertBox(); beaches(day.date); renderHour(); tideChart();
+  tuneBox(); alertBox(); crewBox(); beaches(day.date); renderHour(); tideChart();
 }
 function warning(day) {
   const hs = day.light.filter(h => day.date !== state.now.date || h.hour >= state.now.hour), bits = [];
@@ -164,6 +165,7 @@ async function loadWarnings() {
     state.warnings = (Array.isArray(j.warnings) ? j.warnings : []).filter(w => typeof w.title === 'string' && /^https:\/\/([a-z]+\.)?bom\.gov\.au\//.test(w.url));
     if (state.built) showWarning();
   } catch (e) { }
+  state.warned = true; sayHello();
 }
 
 function renderHour() {
@@ -296,7 +298,60 @@ async function alertsOff() {
   $('alertOff').disabled = false; alertBox();
 }
 
+/* ---------- names and hellos ---------- */
+const crew = (() => { const c = store.get('people'); return c && Array.isArray(c.list) ? { on: c.on | 0, list: c.list.filter(p => p && typeof p.name === 'string').slice(0, 8) } : { on: 0, list: [], fresh: true }; })();
+if (!crew.list[crew.on]) crew.on = 0;
+const me = () => crew.list[crew.on] || null, saveCrew = () => store.set('people', { on: crew.on, list: crew.list });
+function keepChoices() { store.set('beach', state.beach); store.set('rider', state.rider); if (me()) { me().beach = state.beach; me().rider = state.rider; saveCrew(); } }
+function useChoices() { const p = me(); if (!p) return; if (SPOTS.some(q => q.id === p.beach)) state.beach = p.beach; if (Object.hasOwn(SIZE, p.rider || '')) state.rider = p.rider; }
+if (!link.get('beach')) useChoices(); else if (me() && Object.hasOwn(SIZE, me().rider || '')) state.rider = me().rider;
+let asking = null, hiT = 0, hiAt = 0;
+const behind = on => { for (const e of [$('top'), $('app'), $('tabs'), $('msg')]) e.inert = on; };
+function askName(why) {   // 'first', 'add' or 'edit'
+  asking = why; clearTimeout(hiT); $('hi').hidden = true; $('nameForm').hidden = false; $('hello').className = 'hello'; $('hello').hidden = false; behind(true);
+  $('ask').textContent = why === 'add' ? 'What’s your mate’s name?' : why === 'edit' ? 'What should I call you?' : 'What’s your name?';
+  $('name').value = why === 'edit' && me() ? me().name : ''; $('nameSkip').textContent = why === 'first' ? 'Skip' : 'Cancel'; $('nameGo').textContent = why === 'edit' ? 'Save' : 'Let’s go';
+  if (why !== 'first') $('name').focus();
+}
+function closeHello() {
+  clearTimeout(hiT); if ($('hello').hidden) return; $('hello').classList.add('bye'); behind(false);
+  setTimeout(() => { if ($('hello').classList.contains('bye')) $('hello').hidden = true; }, still.matches ? 0 : 420);
+}
+function hello(first) {
+  asking = null; $('nameForm').hidden = true; $('hi').hidden = false; $('hello').className = 'hello'; $('hello').hidden = false; behind(true); hiAt = Date.now();
+  $('hi1').textContent = me() && me().name ? (first ? `Hello ${me().name}.` : '') : 'Hello.'; $('hi2').textContent = '';
+  hello.first = first; hiT = setTimeout(closeHello, 9000); sayHello();
+}
+function sayHello() {   // waits for the forecast so the message can be true
+  if ($('hello').hidden || asking || $('hi').hidden || $('hi2').textContent) return;
+  const name = me() ? me().name : '';
+  if (!state.built) { if (!$('hi1').textContent) $('hi1').textContent = `Hello ${name}.`; return; }
+  if (!hello.first && !state.warned && Date.now() - hiAt < 2500) { setTimeout(sayHello, 250); return; }   // never say it's great before checking for warnings
+  const days = cur().days, d = days.find(q => q.date === state.now.date), w = d && d.win, live = d ? d.light.filter(h => h.hour >= state.now.hour) : [];
+  const next = days.find(q => q.date > state.now.date && q.win && !q.win.out && q.win.best.rating >= 6 && q.win.best.rating > (w && !w.out ? w.best.rating : 0) + 1);
+  const mode = !w ? 'later' : w.out || live.some(h => h.danger && h.danger !== 'Too big for beginners' && h.danger !== 'Too windy for beginners') && w.best.rating < 6 ? 'danger' : state.warnings.some(q => q.surf !== false && /surf/i.test(q.title)) ? 'warn' : w.best.rating >= 8 ? 'great' : w.best.rating >= 6 ? 'good' : w.best.rating >= 4 ? 'okay' : 'poor';
+  const g = greet({ name, hour: state.now.hour, first: hello.first, beach: cur().spot.name, span: w ? span(w.best) : '', rating: w ? w.best.rating.toFixed(1) : '', state: mode, next: next && { day: dayLabel(next.date), rating: next.win.best.rating.toFixed(1) }, last: store.get('said') || [] });
+  store.set('said', g.used); $('hi1').textContent = g.hi; $('hi2').textContent = g.line;
+  clearTimeout(hiT); hiT = setTimeout(closeHello, hello.first ? 5200 : 2600 + g.line.length * 22);
+}
+function crewBox() {
+  const p = me(); $('yo').hidden = !(p && p.name); $('yo').textContent = p && p.name ? 'Hello ' + p.name : '';
+  $('names').innerHTML = crew.list.map((q, i) => `<button data-who="${i}" aria-pressed="${i === crew.on}">${esc(q.name || 'No name')}</button>`).join('');
+  $('addName').hidden = crew.list.length >= 8; $('editName').textContent = p && p.name ? 'Change name' : 'Add my name';
+  $('dropName').hidden = crew.list.length < 2; $('dropName').textContent = p ? `Remove ${p.name || 'this person'}` : '';
+}
+function saveName(e) {
+  e.preventDefault(); const n = cleanName($('name').value); if (!n) { $('name').focus(); $('name').placeholder = 'Type a name'; return; }
+  const was = asking, first = was !== 'edit';
+  if (was === 'edit' && me()) me().name = n; else if (was === 'first' && me() && !me().name) me().name = n;
+  else { crew.list.push({ name: n, beach: was === 'add' ? 'tura' : state.beach, rider: was === 'add' ? 'beginner' : state.rider }); crew.on = crew.list.length - 1; }
+  saveCrew(); useChoices(); state.hour = null; $('name').blur(); if (state.data) render(); crewBox(); if (location.hash) location.hash = 'surf'; hello(first);
+}
+function skipName() { if (asking === 'first') { if (!me()) { crew.list.push({ name: '', beach: state.beach, rider: state.rider }); crew.on = 0; } saveCrew(); crewBox(); } asking = null; closeHello(); }
+function switchTo(i) { if (!crew.list[i]) return; crew.on = i; saveCrew(); useChoices(); state.hour = null; if (state.data) render(); crewBox(); location.hash = 'surf'; hello(false); }
+
 function fail() {
+  if (!asking) closeHello();
   if (state.data) { state.saved = true; render(); return; }
   for (const id of ['app', 'days', 'tabs']) $(id).hidden = true; $('msg').hidden = false;
   $('msgText').textContent = window.self !== window.top ? 'This preview can’t reach the forecast. Open the app from its own web address to see live numbers.' : 'The forecast didn’t load. Check your internet and try again.';
@@ -306,22 +361,23 @@ async function load(force) {
   if (state.busy) return;
   loadWarnings();
   const old = state.data || store.get('data'), nowDate = sydneyNow().date;
-  if (goodData(old) && old.at && old.wx[0].daily.time.some(t => t >= nowDate)) { state.data = old; state.saved = false; render(); if (!force && Date.now() - old.at < 30 * 60e3) return; }
+  if (goodData(old) && old.at && old.wx[0].daily.time.some(t => t >= nowDate)) { state.data = old; state.saved = false; render(); sayHello(); if (!force && Date.now() - old.at < 30 * 60e3) return; }
   state.busy = true; $('refresh').disabled = true; $('refresh').textContent = 'Loading…';
   if (!state.data) { $('msg').hidden = false; $('retry').hidden = true; $('msgText').textContent = 'Checking the swell…'; }
-  try { state.data = await fetchAll(); state.saved = false; store.set('data', state.data); render(); }
+  try { state.data = await fetchAll(); state.saved = false; store.set('data', state.data); render(); sayHello(); }
   catch (e) { console.warn(e); fail(); }
   finally { state.busy = false; $('refresh').disabled = false; $('refresh').textContent = 'Refresh'; }
 }
 
 function start() {
   $('beach').innerHTML = SPOTS.map(s => `<option value="${s.id}">${s.name}${s.place === s.name ? '' : ', ' + s.place}</option>`).join('');
-  $('beach').addEventListener('change', e => { state.beach = e.target.value; store.set('beach', state.beach); state.hour = null; render(); });
+  $('beach').addEventListener('change', e => { state.beach = e.target.value; keepChoices(); state.hour = null; render(); });
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.rider) { state.rider = b.dataset.rider; store.set('rider', state.rider); render(); return; }
-    if (b.dataset.beach) { state.beach = b.dataset.beach; store.set('beach', state.beach); if (b.dataset.date) state.date = b.dataset.date; state.hour = null; render(); if (location.hash && location.hash !== '#surf') location.hash = 'surf'; else window.scrollTo(0, 0); return; }
+    if (b.dataset.rider) { state.rider = b.dataset.rider; keepChoices(); render(); return; }
+    if (b.dataset.beach) { state.beach = b.dataset.beach; keepChoices(); if (b.dataset.date) state.date = b.dataset.date; state.hour = null; render(); if (location.hash && location.hash !== '#surf') location.hash = 'surf'; else window.scrollTo(0, 0); return; }
     if (b.dataset.date) { state.date = b.dataset.date; state.hour = null; render(); const c = $('days').querySelector('[aria-pressed=true]'); if (c) { c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } return; }
+    if (b.dataset.who) { switchTo(+b.dataset.who); return; }
     if (b.id === 'earlier') { showOld = !showOld; hourRows(); return; }
     if (b.dataset.row) { const y = b.getBoundingClientRect().top; setHour(+b.dataset.row); const nb = document.querySelector(`[data-row="${b.dataset.row}"]`); window.scrollBy(0, nb.getBoundingClientRect().top - y); nb.focus({ preventScroll: true }); return; }
     if (b.dataset.hour) { setHour(+b.dataset.hour); window.scrollTo(0, 0); return; }
@@ -347,6 +403,11 @@ function start() {
   document.addEventListener('visibilitychange', () => { roll(); if (!document.hidden) load(false); });
   still.addEventListener('change', roll);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.self === window.top) navigator.serviceWorker.register('./sw.js').catch(() => { });
+  $('nameForm').addEventListener('submit', saveName); $('nameSkip').addEventListener('click', skipName); $('hi').addEventListener('click', closeHello);
+  $('addName').addEventListener('click', () => askName('add')); $('editName').addEventListener('click', () => askName('edit'));
+  $('dropName').addEventListener('click', () => { const n = me().name || 'them'; crew.list.splice(crew.on, 1); crew.on = 0; saveCrew(); useChoices(); state.hour = null; if (state.data) render(); crewBox(); say(`Removed ${n}.`); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hello').hidden) asking ? skipName() : closeHello(); });
+  crewBox(); if (!me()) askName('first'); else if (!link.get('date')) hello(false);
   load(false);
 }
 start();
