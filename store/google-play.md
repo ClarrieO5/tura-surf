@@ -1,0 +1,94 @@
+# Putting Tura Surf on Google Play
+
+## What you need
+- **An adult (18 or over)** to own the developer account. If that isn't you, a parent can own it and you can do the rest.
+- **US$25**, paid once. Prepaid cards aren't accepted.
+- **ID** in the account owner's legal name, and an Android phone to verify with.
+- **12 testers** with Google accounts who join the test and stay in it for 14 days in a row. Google asks this of new personal accounts.
+
+## Steps
+1. Put the app on Netlify. The Android version opens that address, so choose the site name you want to keep.
+2. Sign up at https://play.google.com/console and choose a personal account. Do the ID check straight away, because it takes a while.
+3. Get the Android app file (`.aab`) made from the Netlify address. It also needs a small file added to this repo so the app opens full screen.
+4. In Play Console, create the app and fill in the listing with the words and pictures below.
+5. Upload the `.aab` to a **closed test**. Add your 12 testers and send them the link.
+6. After 14 days, apply for production access and answer Google's questions about the test.
+7. Google reviews it, then it goes live.
+
+After that, changes to this repo show up in the app by themselves. You only need a new `.aab` if the icon, name or web address changes.
+
+## Keep it free
+Open-Meteo's free forecast and BOM's warning feed are both for non-commercial use. Don't add ads, a price or paid extras without a paid Open-Meteo plan and BOM's permission.
+
+---
+
+## Listing words
+
+**App name** (30 letters max)
+
+Tura Surf: Sapphire Coast
+
+**Short description** (80 max)
+
+Best and worst surf times, waves, wind, sharks and whales, Bermagui to Eden.
+
+**Full description**
+
+Know when to go in, and when to stay out.
+
+Tura Surf checks nine beaches from Bermagui to Eden and tells you the best and worst time to surf each day, with a rating out of 10.
+
+- Best and worst times for about a week ahead
+- Ratings for beginners or confident surfers
+- Wave size drawn to scale next to a person
+- Air and water temperature, wind, tide and UV, hour by hour
+- Shark and whale chances, with the reasons behind them
+- Current BOM warnings for the coast
+- A 6 pm message when tomorrow looks good
+- Opens with no signal, using the last forecast you loaded
+
+Beaches: Camel Rock, Cuttagee, Tathra, North Tura, Tura Beach, Short Point, Main Beach Merimbula, Pambula and Aslings Beach.
+
+No ads. No account. No tracking.
+
+Please read: ratings, wave sizes and shark chances are estimates and can be wrong. Always look at the water first, swim between the flags, and follow lifeguards and official warnings.
+
+Tura Surf is an independent app. It is not made, checked or endorsed by the Bureau of Meteorology, NSW SharkSmart, Surf Life Saving or any government body.
+Forecast: https://open-meteo.com
+Warnings: https://www.bom.gov.au/weather-and-climate/warnings-and-alerts
+Shark advice: https://www.sharksmart.nsw.gov.au
+Beach details: https://beachsafe.org.au
+
+## Pictures (in this folder)
+- `icon-512.png`: app icon
+- `feature-graphic.png`: the wide banner
+- `screenshot-1.png` to `screenshot-5.png`: phone screenshots. **They show made-up test numbers.** Swap them for real ones once the app is live.
+
+## Form answers
+Check each one against Google's wording when you fill it in.
+
+| Question | Answer |
+|---|---|
+| App or game | App |
+| Category | Weather |
+| Free or paid | Free |
+| Ads | No |
+| Sign-in needed | No |
+| Government app | No |
+| Target age | 13 and over |
+| Privacy policy | your Netlify address, then `/privacy.html` |
+
+**Data safety**
+- Collects data: yes, only if someone turns on alerts.
+- Type: device or other IDs (the alert address and a random ID). Also the alert settings they picked.
+- Why: app functionality. It is optional.
+- Shared with other companies for their own use: no.
+- Encrypted while being sent: yes.
+- Can people delete it: yes, by tapping "Turn off alerts".
+
+**Content rating:** no violence, scares, gambling, swearing, chat or user posts.
+
+---
+
+## What about the Apple App Store?
+It costs US$99 a year, and Apple often knocks back apps that are mostly a website. iPhone users can already add Tura Surf to their Home Screen from Safari, and alerts work from there.

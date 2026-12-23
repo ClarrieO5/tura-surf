@@ -1,0 +1,226 @@
+// Beaches, ratings, sharks and whales. Used by the app and by the evening alerts.
+/* ---------- beaches, north to south ----------
+   sea   = offshore point used for waves, tide and water temperature
+   face  = compass direction the beach looks out to
+   open  = how much swell gets in from N, NE, E, SE, S, SW, W, NW (0 to 1).
+           Estimated from Beachsafe's beach descriptions. Change these to tune a beach. */
+const SPOTS = [
+  { id: 'camel', name: 'Camel Rock', place: 'Bermagui', lat: -36.380, lon: 150.070, sea: [-36.375, 150.208], face: 100, open: [.30, .75, .88, .88, .65, .20, .05, .08], patrol: 1, hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/bermagui/haywards' },
+  { id: 'cuttagee', name: 'Cuttagee', place: 'south of Bermagui', lat: -36.490, lon: 150.055, sea: [-36.458, 150.208], face: 85, open: [.35, .80, .85, .75, .50, .15, .05, .10], river: 'Cuttagee Lake', hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/cuttagee/cuttagee' },
+  { id: 'tathra', name: 'Tathra', place: 'Tathra', lat: -36.725, lon: 149.980, sea: [-36.708, 150.042], face: 85, open: [.35, .80, .85, .75, .45, .15, .05, .10], river: 'the Bega River', patrol: 1, hazard: 6, learn: 1, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/tathra/tathra' },
+  { id: 'ntura', name: 'North Tura', place: 'Tura Beach', lat: -36.850, lon: 149.940, sea: [-36.875, 150.125], face: 88, open: [.35, .80, .88, .80, .55, .18, .05, .10], url: 'https://www.beachsafe.org.au/beach/nsw/bega-valley/bournda/north-tura' },
+  { id: 'tura', name: 'Tura Beach', place: 'Tura Beach', lat: -36.870, lon: 149.930, sea: [-36.875, 150.125], face: 115, open: [.25, .60, .85, .88, .65, .22, .05, .06], hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/tura-beach/tura-short-point' },
+  { id: 'short', name: 'Short Point', place: 'Merimbula', lat: -36.888, lon: 149.930, sea: [-36.875, 150.125], face: 90, open: [.35, .82, .88, .75, .45, .15, .05, .10], river: 'Back Lake', patrol: 1, hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/tura-beach/tura-short-point' },
+  { id: 'main', name: 'Main Beach', place: 'Merimbula', lat: -36.900, lon: 149.905, sea: [-36.875, 150.125], face: 120, open: [.15, .45, .75, .85, .65, .20, .05, .05], river: 'the Merimbula Lake inlet', patrol: 1, hazard: 6, learn: 1, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/merimbula/merimbula' },
+  { id: 'pambula', name: 'Pambula', place: 'Pambula Beach', lat: -36.940, lon: 149.908, sea: [-36.958, 150.125], face: 72, open: [.35, .78, .75, .50, .30, .10, .05, .10], river: 'the Pambula River', patrol: 1, hazard: 5, learn: 1, url: 'https://www.beachsafe.org.au/beach/nsw/bega-valley/pambula-beach/pambula' },
+  { id: 'aslings', name: 'Aslings', place: 'Eden', lat: -37.055, lon: 149.908, sea: [-37.042, 150.125], face: 112, open: [.10, .30, .45, .75, .60, .20, .05, .05], river: 'Lake Curalo', patrol: 1, hazard: 5, url: 'https://www.beachsafe.org.au/beach/nsw/bega-valley/eden/aslings' }
+];
+/* Humpback season on the Sapphire Coast, January to December, 0 (very low) to 4 (very high) */
+const WHALE = [0, 0, 0, 0, 1, 2, 2, 3, 4, 4, 3, 1];
+const LEVEL = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/* ---------- maths ---------- */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const num = v => typeof v === 'number' && isFinite(v);
+const rad = d => d * Math.PI / 180;
+const angle = (a, b) => { const d = Math.abs(((a - b) % 360 + 360) % 360); return d > 180 ? 360 - d : d; };
+function curve(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return pts[pts.length - 1][1];
+}
+function openness(spot, dir) {
+  const p = ((dir % 360) + 360) % 360 / 45, i = Math.floor(p) % 8, f = p - Math.floor(p);
+  return spot.open[i] * (1 - f) + spot.open[(i + 1) % 8] * f;
+}
+/* Offshore swell to breaking height at the beach (Komar and Gaughan, 1973), after the shelter above */
+function beachWave(spot, parts) {
+  let e = 0, et = 0;
+  for (const [h, t, d] of parts) if (num(h) && num(t) && num(d)) { const v = (h * openness(spot, d)) ** 2; e += v; et += v * t; }
+  if (!e) return { face: 0, period: 0 };
+  const period = et / e;
+  return { face: 0.39 * Math.pow(9.81, 0.2) * Math.pow(period * e, 0.4), period };
+}
+const SIZE = {
+  beginner: [[.2, 0], [.35, .45], [.5, .85], [.6, 1], [1, 1], [1.3, .7], [1.6, .35], [1.9, .12], [2.3, 0]],
+  confident: [[.3, 0], [.5, .15], [.8, .5], [1.1, .85], [1.3, 1], [2.2, 1], [2.8, .8], [3.5, .5], [4.5, .2], [5.5, 0]]
+};
+function windInfo(spot, speed, gust, from) {
+  const eff = Math.max(speed, (num(gust) ? gust : speed) * 0.65);
+  const off = Math.cos(rad(angle(from, spot.face + 180)));       // 1 = straight off the land, -1 = straight off the sea
+  const mess = eff * Math.pow((1 - off) / 2, 0.8) + Math.max(0, eff - 28) * 0.6;
+  const kind = off > 0.5 ? 'offshore' : off < -0.5 ? 'onshore' : 'cross-shore';
+  return { score: clamp(1 - (mess - 4) / 24, 0.05, 1), kind, off };
+}
+function rate(h, rider, tidePos) {
+  const size = curve(SIZE[rider], h.face), per = curve([[4, .25], [5, .35], [7, .6], [9, .82], [11, 1]], h.period);
+  const tide = num(tidePos) ? 1 - 0.8 * Math.abs(tidePos - 0.5) : 0.8;
+  let r = 10 * Math.pow(size, .7) * Math.pow(h.windScore, .4) * Math.pow(per, .12) * Math.pow(tide, .05);
+  let danger = '';
+  if (h.storm) { danger = 'Thunderstorm risk'; r = Math.min(r, 1); }
+  else if (h.gust >= 60) { danger = 'Dangerous wind'; r = Math.min(r, 1); }
+  else if (rider === 'beginner' && h.gust >= 45) { danger = 'Too windy for beginners'; r = Math.min(r, 2); }
+  else if (h.face >= (rider === 'beginner' ? 1.8 : 4)) { danger = rider === 'beginner' ? 'Too big for beginners' : 'Dangerously big'; r = Math.min(r, 2); }
+  return { r: Math.round(r * 10) / 10, danger };
+}
+
+/* ---------- words ---------- */
+const word = r => r < 2 ? 'Not worth it' : r < 4 ? 'Poor' : r < 6 ? 'Okay' : r < 8 ? 'Good' : 'Cracking';
+const sizeWord = m => m < .2 ? 'Flat' : m < .35 ? 'Ankle high' : m < .55 ? 'Knee high' : m < .8 ? 'Thigh high' : m < 1.05 ? 'Waist high' : m < 1.35 ? 'Chest high' : m < 1.6 ? 'Shoulder high' : m < 1.9 ? 'Head high' : m < 2.6 ? 'Overhead' : m < 3.4 ? 'Well overhead' : 'Double overhead';
+const compass = d => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
+const metres = m => m.toFixed(1) + ' m';
+const clock = h => { h = ((h % 24) + 24) % 24; return h === 0 ? 'midnight' : h === 12 ? 'noon' : (h % 12) + (h < 12 ? ' am' : ' pm'); };
+const clockMin = f => { let m = Math.round(f * 60 / 10) * 10; const h = Math.floor(m / 60) % 24; m %= 60; return (h % 12 || 12) + '.' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+const span = w => clock(w.from) + ' to ' + clock(w.to);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const wetsuit = t => t >= 22 ? 'Boardies are fine' : t >= 19 ? 'Springsuit or thin wettie' : t >= 16 ? '3/2 mm steamer' : '4/3 mm steamer';
+const tier = r => r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : r < 8 ? 4 : 5;
+
+/* ---------- turn the forecast into days ---------- */
+function sydneyNow() {
+  const s = new Date().toLocaleString('sv-SE', { timeZone: 'Australia/Sydney' });
+  return { date: s.slice(0, 10), hour: +s.slice(11, 13), min: +s.slice(14, 16) };
+}
+const dayOf = date => { const [y, m, d] = date.split('-').map(Number); return { name: DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d, m: m - 1 }; };
+const hm = iso => +iso.slice(11, 13) + +iso.slice(14, 16) / 60;
+
+function buildSpot(spot, sea, wx, rider, tune = 1) {
+  const S = sea.hourly, W = wx.hourly, at = new Map(W.time.map((t, i) => [t, i])), days = [];
+  const rain24 = i => { let s = 0; for (let k = Math.max(0, i - 24); k < i; k++) s += W.precipitation[k] || 0; return s; };
+  const dates = [...new Set(S.time.map(t => t.slice(0, 10)))];
+  for (const date of dates) {
+    const di = wx.daily.time.indexOf(date); if (di < 0) continue;
+    const rise = hm(wx.daily.sunrise[di]), set = hm(wx.daily.sunset[di]);
+    const all = [];
+    S.time.forEach((t, i) => {
+      if (t.slice(0, 10) !== date) return;
+      const w = at.get(t); if (w === undefined) return;
+      const swell = num(S.swell_wave_height[i]);
+      const parts = swell ? [
+        [S.swell_wave_height[i], S.swell_wave_period[i], S.swell_wave_direction[i]],
+        [S.secondary_swell_wave_height[i], S.secondary_swell_wave_period[i], S.secondary_swell_wave_direction[i]],
+        [S.wind_wave_height[i], S.wind_wave_period[i], S.wind_wave_direction[i]]
+      ] : [[S.wave_height[i], S.wave_period[i], S.wave_direction[i]]];
+      const ok = num(S.wave_height[i]) && num(W.wind_speed_10m[w]) && num(W.wind_direction_10m[w]);
+      const hour = +t.slice(11, 13);
+      const h = { hour, ok, tide: S.sea_level_height_msl[i], sst: S.sea_surface_temperature[i], sea: S.wave_height[i], seaDir: S.wave_direction[i], air: W.temperature_2m[w], rain: W.precipitation[w], rain24: rain24(w), code: W.weather_code[w] || 0, wind: W.wind_speed_10m[w], gust: W.wind_gusts_10m[w], from: W.wind_direction_10m[w], uv: W.uv_index[w] };
+      if (ok) { Object.assign(h, beachWave(spot, parts)); h.face *= tune; const wi = windInfo(spot, h.wind, h.gust, h.from); h.windScore = wi.score; h.kind = wi.kind; h.off = wi.off; }
+      all.push(h);
+    });
+    const lv = all.map(h => h.tide).filter(num), lo = Math.min(...lv), hi = Math.max(...lv);
+    all.forEach((h, i) => { h.storm = [i - 1, i, i + 1].some(k => all[k] && all[k].code >= 95); });
+    for (const h of all) if (h.ok) Object.assign(h, (({ r, danger }) => ({ rating: r, danger }))(rate(h, rider, hi > lo ? (h.tide - lo) / (hi - lo) : NaN)));
+    const light = all.filter(h => h.ok && h.hour >= Math.floor(rise) && h.hour <= Math.floor(set));
+    if (light.length < 6) continue;
+    days.push({ date, rise, set, all, light, tides: tideTurns(all) });
+  }
+  return days;
+}
+function tideTurns(all) {
+  const out = [];
+  for (let i = 1; i < all.length - 1; i++) {
+    const a = all[i - 1].tide, b = all[i].tide, c = all[i + 1].tide;
+    if (![a, b, c].every(num)) continue;
+    const high = b >= a && b > c, low = b <= a && b < c; if (!high && !low) continue;
+    const den = a - 2 * b + c;
+    out.push({ high, t: all[i].hour + (den ? 0.5 * (a - c) / den : 0) });
+  }
+  return out;
+}
+/* Best and worst runs of 2 to 4 hours. Leaves out the hour after sunrise and the hour before sunset,
+   because SharkSmart says to stay out of the water at dawn and dusk. */
+function windows(day, fromHour) {
+  const core = day.light.filter(h => h.hour >= Math.ceil(day.rise + 1) && h.hour + 1 <= day.set - 1 && h.hour >= (fromHour || 0));
+  if (!core.length) return null;
+  const mean = a => a.reduce((s, h) => s + h.rating, 0) / a.length;
+  // The best run is judged on its worst hour, so a good hour right before a storm never wins.
+  const pick = (sign, skip) => {
+    const free = h => !skip || !skip.includes(h);
+    let n = Math.min(2, core.length), bi = -1, bv = -1e9;
+    for (; n > 0 && bi < 0; n--) for (let i = 0; i + n <= core.length; i++) {
+      const c = core.slice(i, i + n); if (!c.every(free)) continue;
+      const v = Math.min(...c.map(h => sign * h.rating)) + sign * mean(c) * .01;
+      if (v > bv + 1e-9) { bv = v; bi = i; }
+    }
+    if (bi < 0) return null;
+    let a = bi, b = bi + n + 1;
+    while (b - a < 4) {
+      const m = mean(core.slice(a, b)), L = a > 0 && free(core[a - 1]) ? core[a - 1].rating : null, R = b < core.length && free(core[b]) ? core[b].rating : null;
+      const okL = L !== null && Math.abs(L - m) <= .5, okR = R !== null && Math.abs(R - m) <= .5;
+      if (!okL && !okR) break;
+      if (okL && (!okR || sign * L > sign * R)) a--; else b++;
+    }
+    const hs = core.slice(a, b);
+    return { from: hs[0].hour, to: hs[hs.length - 1].hour + 1, rating: Math.round(mean(hs) * 10) / 10, hs };
+  };
+  const best = pick(1), worst = pick(-1, best.hs), big = core.reduce((a, h) => h.face > a.face ? h : a);
+  const rs = core.map(h => h.rating), flat = !worst || Math.max(...rs) - Math.min(...rs) < 0.8, out = best.hs.some(h => h.danger);   // no safe two-hour run
+  if (out) best.rating = Math.min(...best.hs.map(h => h.rating));
+  return { best, worst, big, flat, out };
+}
+function why(w, rider, bad) {
+  const avg = k => w.hs.reduce((s, h) => s + h[k], 0) / w.hs.length;
+  const face = avg('face'), wind = Math.round(avg('wind')), mid = w.hs[Math.floor(w.hs.length / 2)];
+  const danger = w.hs.find(h => h.danger), gust = Math.round(Math.max(...w.hs.map(h => h.gust || 0)));
+  if (danger) return danger.danger + (/wind/.test(danger.danger) ? `, gusts to ${gust} km/h.` : danger.danger === 'Thunderstorm risk' ? '. Stay out of the water.' : `, about ${metres(face)}.`);
+  const size = sizeWord(face);
+  const windy = wind <= 7 ? 'Hardly any wind.' : mid.kind === 'offshore' ? `${wind} km/h wind off the land keeps it ${avg('windScore') > .7 ? 'clean' : 'clean but gusty'}.` : mid.kind === 'onshore' ? `${wind} km/h wind off the sea ${wind > 14 ? 'makes it choppy' : 'adds a bit of chop'}.` : `${wind} km/h wind across the beach.`;
+  if (face < .35) return `${size}, too small to do much.`;
+  if (bad && rider === 'beginner' && face > 1.4) return `${size} waves, a lot for a beginner. ${windy}`;
+  return `${size} waves. ${windy}`;
+}
+
+/* ---------- sharks and whales ---------- */
+function shark(spot, h, day, month) {
+  const reasons = []; let n = 2;
+  if (h.hour < day.rise + 1 || h.hour + 1 > day.set - 1) { n++; reasons.push('It is close to sunrise or sunset, when some sharks are more active.'); }
+  if (month >= 4 && month <= 10) { n++; reasons.push('May to November is when white sharks are more common along NSW.'); }
+  const warm = num(h.sst) && h.sst >= 20 && (month >= 9 || month <= 4);
+  if (warm) { n++; reasons.push('The water is 20° or warmer, which suits bull sharks.'); }
+  const wet = h.rain24 >= 10;
+  if (wet) { n++; reasons.push(`About ${Math.round(h.rain24)} mm of rain in the last day can make the water murky.`); }
+  if (spot.river && (wet || warm)) { n++; reasons.push(`This beach is next to ${spot.river}, and river mouths attract sharks.`); }
+  n = Math.min(5, n);
+  if (!reasons.length) reasons.push('Daylight, no heavy rain, and the water is under 20°.');
+  return { n, label: ['', '', 'Low, never zero', 'Medium', 'High', 'Very high'][n], reasons };
+}
+function whale(h, month) {
+  const lvl = WHALE[month];
+  const season = lvl >= 3 ? 'Humpbacks are heading south with their calves.' : lvl === 2 ? 'Humpbacks are heading north, usually further out.' : lvl === 1 && month === 11 ? 'The main season finished in November. You might get a late one.' : lvl === 1 ? 'The first humpbacks are starting to pass, heading north.' : 'Humpbacks are down in Antarctica. The season starts around May.';
+  const rough = h.sea > 2 || h.wind > 28;
+  const look = rough ? 'It is rough out there at this time, so anything would be hard to spot.' : h.wind < 14 && h.sea < 1.4 ? 'The sea is calm at this time, so a blow or splash would be easy to see.' : 'The sea is a bit bumpy at this time, so look for blows rather than fins.';
+  return { lvl, label: LEVEL[lvl], season, look };
+}
+
+/* ---------- where the forecast comes from ---------- */
+const SEA_VARS = 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction,wind_wave_height,wind_wave_period,wind_wave_direction,sea_surface_temperature,sea_level_height_msl';
+const WX_VARS = 'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index';
+const POINTS = [...new Map(SPOTS.map(s => [s.sea.join(), s.sea])).values()];
+const TZ = 'timezone=Australia%2FSydney&forecast_days=8';
+const SEA_URL = `https://marine-api.open-meteo.com/v1/marine?latitude=${POINTS.map(p => p[0])}&longitude=${POINTS.map(p => p[1])}&hourly=${SEA_VARS}&${TZ}`;
+const WX_URL = `https://api.open-meteo.com/v1/forecast?latitude=${SPOTS.map(s => s.lat)}&longitude=${SPOTS.map(s => s.lon)}&hourly=${WX_VARS}&daily=sunrise,sunset&past_days=1&${TZ}`;
+async function getJSON(url, f = fetch) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try { const r = await f(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+async function openMeteo(f = fetch) {
+  const [sea, wx] = (await Promise.all([getJSON(SEA_URL, f), getJSON(WX_URL, f)])).map(j => Array.isArray(j) ? j : [j]);
+  return { at: Date.now(), sea, wx };
+}
+const goodData = d => !!d && Array.isArray(d.sea) && Array.isArray(d.wx) && d.sea.length === POINTS.length && d.wx.length === SPOTS.length && d.sea.every(s => s.hourly) && d.wx.every(w => w.hourly && w.daily);
+/* every beach, every day from today, with its best and worst times */
+function buildAll(data, rider, now, tune = {}) {
+  return SPOTS.map((s, i) => {
+    const sea = data.sea[POINTS.findIndex(p => p.join() === s.sea.join())];
+    const days = buildSpot(s, sea, data.wx[i], rider, tune[s.id] || 1).filter(d => d.date >= now.date);
+    for (const d of days) d.win = windows(d, d.date === now.date ? now.hour : 0);
+    return { spot: s, days };
+  });
+}
+export { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll };

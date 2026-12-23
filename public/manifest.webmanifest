@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Tura Surf",
+  "short_name": "Tura Surf",
+  "description": "Best and worst surf times, waves, temperatures, sharks and whales from Bermagui to Eden.",
+  "lang": "en-AU",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0E2147",
+  "theme_color": "#0E2147",
+  "categories": ["weather", "sports", "travel"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/badge-96.png", "sizes": "96x96", "type": "image/png", "purpose": "monochrome" }
+  ],
+  "screenshots": [
+    { "src": "/shot-1.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Best and worst surf times for the day" },
+    { "src": "/shot-2.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Hour by hour surf, wind and tide" }
+  ]
+}

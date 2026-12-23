@@ -1,0 +1,9 @@
+{
+  "name": "tura-surf",
+  "private": true,
+  "type": "module",
+  "description": "Best and worst surf times from Bermagui to Eden",
+  "dependencies": {
+    "@netlify/blobs": "8.2.0"
+  }
+}
