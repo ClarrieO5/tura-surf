@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tura Surf</title>
 <meta name="description" content="Best and worst surf times, waves, temperatures, sharks and whales from Bermagui to Eden.">
-<meta name="theme-color" content="#9FE3E6" id="theme">
-<meta name="color-scheme" content="light only">
+<meta name="theme-color" content="#07202A" id="theme">
+<meta name="color-scheme" content="dark">
 <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="model.js">
+<link rel="modulepreload" href="scene3d.js">
 <meta property="og:title" content="Tura Surf">
 <meta property="og:description" content="Best and worst surf times from Bermagui to Eden.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -33,7 +34,7 @@
 
   <section data-tab="surf">
     <details class="warn" id="warn" hidden><summary id="warnTitle"></summary><div id="warnBody"></div></details>
-    <div class="hero"><div id="scene"></div>
+    <div class="hero" id="hero"><canvas id="gl" role="img"></canvas><div id="scene"></div>
       <div class="hud"><div><p class="when" id="at"></p><p class="score"><span id="rate"></span><small>/10</small></p><p class="verdict" id="rword"></p></div>
       <div class="waves"><p class="when">Waves</p><p class="size" id="size"></p><p class="verdict" id="sword"></p></div></div>
     </div>
@@ -62,8 +63,8 @@
 
   <section data-tab="wild" hidden>
     <div class="pad wild">
-      <div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p><div class="meter" id="sharkMeter" role="img"></div><ul class="why" id="sharkWhy"></ul><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" href="https://www.sharksmart.nsw.gov.au/shark-activity" target="_blank" rel="noopener">See live shark alerts</a></div>
-      <div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p><div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="soft">Good lookouts: Tathra Headland and Eden Rotary Lookout.</p></div>
+      <div><div class="pic"><img src="shark.webp" alt="A shark fin cutting through the water" width="1000" height="600" loading="lazy"><div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p></div></div><div class="meter" id="sharkMeter" role="img"></div><ul class="why" id="sharkWhy"></ul><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" href="https://www.sharksmart.nsw.gov.au/shark-activity" target="_blank" rel="noopener">See live shark alerts</a></div>
+      <div><div class="pic"><img src="whale.webp" alt="A humpback tail above the sea at sunset" width="1000" height="600" loading="lazy"><div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p></div></div><div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="soft">Good lookouts: Tathra Headland and Eden Rotary Lookout.</p></div>
     </div>
   </section>
 

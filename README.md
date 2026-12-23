@@ -4,7 +4,8 @@ Best and worst surf times, waves, temperatures, sharks and whales for nine beach
 
 - `public/`: the app. No build step.
   - `model.js`: beaches, ratings, shark and whale chances. Tune a beach here.
-  - `app.js`: the screen
+  - `app.js` and `app.css`: the screens and the dark theme
+  - `scene3d.js`: the 3D wave, drawn to scale from the forecast. Phones without 3D get a flat drawing.
 - `netlify/functions/`
   - `forecast.mjs`: one shared copy of the forecast, refreshed about every 30 minutes
   - `warnings.mjs`: current BOM warnings for this coast
