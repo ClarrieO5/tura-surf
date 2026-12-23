@@ -13,6 +13,7 @@ export default async req => {
   const store = getStore({ name: "surf-alerts", consistency: "strong" });
   if (req.method === "GET") return json({ ok: true, key: (await getVapid(store)).pub });
   if (req.method !== "POST") return json({ ok: false, error: "method not allowed" }, 405);
+  if (!["same-origin", null].includes(req.headers.get("sec-fetch-site"))) return json({ ok: false, error: "wrong site" }, 403);   // only this app may sign phones up
   const text = await req.text(); if (text.length > 5000) return json({ ok: false, error: "too big" }, 413);
   let b; try { b = JSON.parse(text); } catch (e) { return json({ ok: false, error: "bad json" }, 400); }
   if (!b || typeof b.id !== "string" || !/^[A-Za-z0-9_-]{12,40}$/.test(b.id)) return json({ ok: false, error: "bad id" }, 400);

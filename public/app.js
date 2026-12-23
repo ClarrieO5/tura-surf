@@ -1,4 +1,5 @@
 import { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, metres, clock, clockMin, span, shortSpan, shortWhy, esc, suit, uvWord, gapWord, windWord, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll } from './model.js';
+import { installed, offerGuide, openGuide, setupInstall } from './install.js';
 import { createScene, skyTop } from './scene3d.js';
 import { cleanName, greet } from './greet.js';
 
@@ -316,6 +317,13 @@ function askName(why) {   // 'first', 'add' or 'edit'
 function closeHello() {
   clearTimeout(hiT); if ($('hello').hidden) return; $('hello').classList.add('bye'); behind(false);
   setTimeout(() => { if ($('hello').classList.contains('bye')) $('hello').hidden = true; }, still.matches ? 0 : 420);
+  if (!guided) { guided = true; setTimeout(offer, 1100); }
+}
+let guided = false;
+function offer() {   // the install guide waits until the app is showing and nothing else is on top
+  if (!$('hello').hidden && !$('hello').classList.contains('bye') || asking || link.get('date')) { guided = false; return; }
+  if (!state.built) { setTimeout(offer, 700); return; }
+  offerGuide();
 }
 function hello(first) {
   asking = null; $('nameForm').hidden = true; $('hi').hidden = false; $('hello').className = 'hello'; $('hello').hidden = false; behind(true); hiAt = Date.now();
@@ -407,7 +415,9 @@ function start() {
   $('addName').addEventListener('click', () => askName('add')); $('editName').addEventListener('click', () => askName('edit'));
   $('dropName').addEventListener('click', () => { const n = me().name || 'them'; crew.list.splice(crew.on, 1); crew.on = 0; saveCrew(); useChoices(); state.hour = null; if (state.data) render(); crewBox(); say(`Removed ${n}.`); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hello').hidden) asking ? skipName() : closeHello(); });
-  crewBox(); if (!me()) askName('first'); else if (!link.get('date')) hello(false);
+  crewBox(); setupInstall({ store, say, onClose() { if (!me() && !asking) askName('first'); } });
+  if (link.has('install')) { history.replaceState(null, '', location.pathname + location.hash); if (!installed()) { guided = true; openGuide('samsung'); load(false); return; } }   // sent over from Samsung Internet
+  if (!me()) askName('first'); else if (!link.get('date')) hello(false);
   load(false);
 }
 start();

@@ -15,7 +15,11 @@
 <meta property="og:description" content="Best and worst surf times from Bermagui to Eden.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tura Surf">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -31,6 +35,14 @@
   </form>
   <button class="hi" id="hi" hidden><span class="hi1" id="hi1"></span><span class="hi2" id="hi2" aria-live="polite"></span></button>
 </div>
+<dialog class="inst" id="inst" aria-labelledby="instTitle">
+  <div class="head"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="instTitle" tabindex="-1" autofocus>Put Tura Surf on your phone</h2><p>It opens like any other app, works with no signal and can tell you when the surf’s good.</p></div></div>
+  <div class="rider two" id="instPick" role="group" aria-label="Choose your phone"><button type="button" data-phone="iphone" aria-pressed="false">iPhone</button><button type="button" data-phone="samsung" aria-pressed="false">Samsung</button></div>
+  <ol id="instSteps"></ol>
+  <button class="btn wide" type="button" id="instNow" hidden>Install Tura Surf</button>
+  <p class="soft" id="instNote"></p>
+  <button class="link" type="button" id="instClose">Not now</button>
+</dialog>
 <header class="top" id="top">
   <div class="bar">
     <div class="beach"><p class="yo" id="yo" hidden></p><h1 id="beachName">Tura Beach</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><select id="beach" aria-label="Choose a beach"></select></div>
@@ -82,6 +94,7 @@
 
   <section data-tab="more" hidden>
     <div class="pad stack">
+      <div id="getApp"><h2>Put it on your phone</h2><p class="soft">Open Tura Surf like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
       <div class="who"><h2>Who’s surfing?</h2><p class="soft">Each person keeps their own beach and level.</p><div class="names" id="names"></div><div class="duo"><button class="line" id="addName">Add a mate</button><button class="line" id="editName">Change name</button></div><button class="link" id="dropName" hidden></button></div>
       <div class="alert"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Okay or better</option><option value="6" selected>Good or better</option><option value="8">Cracking only</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
       <div class="fold">

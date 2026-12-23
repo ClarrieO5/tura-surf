@@ -207,5 +207,17 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 .msg{min-height:70vh;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
 .msg p{font-weight:750;font-size:22px;line-height:1.35;max-width:24ch}
 @media(min-width:600px){.wild{grid-template-columns:1fr 1fr}.hero{height:430px}}
+.inst{width:100%;max-width:520px;max-height:min(92vh,92dvh);margin:auto auto 0;padding:22px 20px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:30px 30px 0 0;overflow:auto;overscroll-behavior:contain;color:var(--text);background:radial-gradient(120% 60% at 50% 0,#17505F,#0A2A35 70%);box-shadow:inset 0 1.500px 0 rgba(255,255,255,.28),0 -18px 50px rgba(0,0,0,.55)}
+.inst[open]{display:grid;gap:16px;animation:rise .28s cubic-bezier(.2,.8,.2,1)}.inst::backdrop{background:rgba(2,12,17,.72)}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+@media(min-width:560px){.inst{margin:auto;border-radius:30px}}
+@media(prefers-reduced-motion:reduce){.inst[open]{animation:none}}
+.inst .head{display:grid;grid-template-columns:60px 1fr;gap:14px;align-items:start}.inst .head img{border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.inst h2{font-size:22px;font-weight:850;line-height:1.2;letter-spacing:-.02em;margin-bottom:4px}.inst .head p{font-size:16px;line-height:1.35;color:var(--soft)}
+.two{display:grid;grid-template-columns:1fr 1fr}.two button{min-height:46px;font-size:16px;text-align:center}.inst h2:focus{outline:none}
+.inst ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}.inst li{display:grid;grid-template-columns:46px 1fr;gap:13px;align-items:center}.inst li p{font-size:17px;line-height:1.35}
+.inst li .btn,.inst li .line{margin-top:10px;width:100%}.inst b{font-weight:800}
+.ic{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;color:var(--aqua);background:rgba(0,0,0,.34);box-shadow:inset 0 2px 5px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.10)}
+#instNote{font-size:15px;line-height:1.4}#instClose{justify-self:center;padding:0 22px}#getApp .btn{margin-top:10px}
 @media(max-width:385px){.beach h1{font-size:20px}.rider button{padding:0 8px;font-size:14px}.pick .t{font-size:21px}.stats{gap:10px;padding-inline:12px}.stat{grid-template-columns:40px 1fr;column-gap:9px;padding-inline:9px 6px}.orb{width:40px;height:40px;border-radius:14px}.stat dd{font-size:25px}.stat small{font-size:14.500px}.pad{padding-inline:12px}.coast{padding-inline:12px}.hrow{grid-template-columns:54px 56px 1fr 66px 36px;padding-inline:12px}.xtra{padding-inline:12px}.hud{inset-inline:14px}.tabs{inset-inline:8px}.tabs a{font-size:13px}}
 @media(max-width:345px){.names{gap:9px}.score{font-size:56px}.stats{grid-template-columns:1fr}}
