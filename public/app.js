@@ -47,7 +47,7 @@ const dayLabel = date => {
 /* ---------- the picture ---------- */
 /* the 3D scene, or a flat drawing on phones that can't do 3D */
 let sea3d = null; const still = matchMedia('(prefers-reduced-motion: reduce)');
-try { sea3d = createScene($('gl')); } catch (e) { console.warn(e); }
+try { sea3d = createScene($('gl')); if (sea3d) fetch('surfer.bin').then(r => r.ok && r.arrayBuffer()).then(b => b && sea3d.model(b)).catch(() => { }); } catch (e) { console.warn(e); }
 if (!sea3d) $('gl').hidden = true; else $('gl').addEventListener('webglcontextlost', () => { sea3d.stop(); sea3d = null; $('gl').hidden = true; if (state.built) renderHour(); });
 let heroSeen = true; if ('IntersectionObserver' in window) new IntersectionObserver(e => { heroSeen = e[0].isIntersecting; roll(); }).observe($('hero'));
 function roll() { if (sea3d) heroSeen && !document.hidden && !still.matches && state.built ? sea3d.start() : sea3d.stop(); }

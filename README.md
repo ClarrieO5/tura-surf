@@ -7,6 +7,7 @@ Best and worst surf times, waves, temperatures, sharks and whales for nine beach
   - `app.js` and `app.css`: the screens and the dark theme
   - `greet.js`: the hellos and welcome messages. Add your own lines here. Names stay on the phone.
   - `scene3d.js`: the 3D wave, drawn to scale from the forecast. Phones without 3D get a flat drawing.
+  - `surfer.bin`: the surfer model that `scene3d.js` loads
 - `netlify/functions/`
   - `forecast.mjs`: one shared copy of the forecast, refreshed about every 30 minutes
   - `warnings.mjs`: current BOM warnings for this coast
