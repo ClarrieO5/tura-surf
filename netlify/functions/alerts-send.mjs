@@ -19,7 +19,7 @@ export default async () => {
   const now = sydneyNow(); if (now.hour !== 18) return;
   const store = getStore({ name: "surf-alerts", consistency: "strong" });
   const { blobs } = await store.list({ prefix: "sub/" }); if (!blobs.length) return;
-  const [data, warn] = await Promise.all([openMeteo(), currentWarnings().catch(() => [])]);
+  const [data, warn] = await Promise.all([openMeteo({ ms: 7000, tries: 2 }), currentWarnings().catch(() => [])]);
   if (!goodData(data)) throw new Error("incomplete forecast");
   const vapid = await getVapid(store), surf = warn.some(w => w.surf);
   const tomorrow = new Date(Date.parse(now.date + "T00:00Z") + 864e5).toISOString().slice(0, 10);

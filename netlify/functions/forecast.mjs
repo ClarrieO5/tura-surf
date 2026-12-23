@@ -4,7 +4,7 @@ import { goodData, openMeteo } from "../../public/model.js";
 
 export default async () => {
   try {
-    const data = await openMeteo();
+    const data = await openMeteo({ ms: 7500 });
     if (!goodData(data)) throw new Error("incomplete forecast");
     return new Response(JSON.stringify(data), { headers: {
       "content-type": "application/json",

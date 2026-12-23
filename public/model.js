@@ -169,7 +169,8 @@ function why(w, rider, bad) {
   const danger = w.hs.find(h => h.danger), gust = Math.round(Math.max(...w.hs.map(h => h.gust || 0)));
   if (danger) return danger.danger + (/wind/.test(danger.danger) ? `, gusts to ${gust} km/h.` : danger.danger === 'Thunderstorm risk' ? '. Stay out of the water.' : `, about ${metres(face)}.`);
   const size = sizeWord(face);
-  const windy = wind <= 7 ? 'Hardly any wind.' : mid.kind === 'offshore' ? `${wind} km/h wind off the land keeps it ${avg('windScore') > .7 ? 'clean' : 'clean but gusty'}.` : mid.kind === 'onshore' ? `${wind} km/h wind off the sea ${wind > 14 ? 'makes it choppy' : 'adds a bit of chop'}.` : `${wind} km/h wind across the beach.`;
+  const shifts = w.hs.some(h => h.kind !== mid.kind);
+  const windy = wind <= 7 ? 'Hardly any wind.' : shifts ? `${wind} km/h wind that changes direction.` : mid.kind === 'offshore' ? `${wind} km/h wind off the land keeps it ${avg('windScore') > .7 ? 'clean' : 'clean but gusty'}.` : mid.kind === 'onshore' ? `${wind} km/h wind off the sea ${wind > 14 ? 'makes it choppy' : 'adds a bit of chop'}.` : `${wind} km/h wind across the beach.`;
   if (face < .35) return `${size}, too small to do much.`;
   if (bad && rider === 'beginner' && face > 1.4) return `${size} waves, a lot for a beginner. ${windy}`;
   return `${size} waves. ${windy}`;
@@ -180,8 +181,8 @@ function shark(spot, h, day, month) {
   const reasons = []; let n = 2;
   if (h.hour < day.rise + 1 || h.hour + 1 > day.set - 1) { n++; reasons.push('It is close to sunrise or sunset, when some sharks are more active.'); }
   if (month >= 4 && month <= 10) { n++; reasons.push('May to November is when white sharks are more common along NSW.'); }
-  const warm = num(h.sst) && h.sst >= 20 && (month >= 9 || month <= 4);
-  if (warm) { n++; reasons.push('The water is 20° or warmer, which suits bull sharks.'); }
+  const warm = num(h.sst) && Math.round(h.sst) >= 20 && (month >= 9 || month <= 4);
+  if (warm) { n++; reasons.push('The water is about 20° or warmer, which suits bull sharks.'); }
   const wet = h.rain24 >= 10;
   if (wet) { n++; reasons.push(`About ${Math.round(h.rain24)} mm of rain in the last day can make the water murky.`); }
   if (spot.river && (wet || warm)) { n++; reasons.push(`This beach is next to ${spot.river}, and river mouths attract sharks.`); }
@@ -204,13 +205,16 @@ const POINTS = [...new Map(SPOTS.map(s => [s.sea.join(), s.sea])).values()];
 const TZ = 'timezone=Australia%2FSydney&forecast_days=8';
 const SEA_URL = `https://marine-api.open-meteo.com/v1/marine?latitude=${POINTS.map(p => p[0])}&longitude=${POINTS.map(p => p[1])}&hourly=${SEA_VARS}&${TZ}`;
 const WX_URL = `https://api.open-meteo.com/v1/forecast?latitude=${SPOTS.map(s => s.lat)}&longitude=${SPOTS.map(s => s.lon)}&hourly=${WX_VARS}&daily=sunrise,sunset&past_days=1&${TZ}`;
-async function getJSON(url, f = fetch) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-  try { const r = await f(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
-  finally { clearTimeout(t); }
+async function getJSON(url, { f = fetch, ms = 12000, tries = 1 } = {}) {
+  for (let n = 1; ; n++) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await f(url, { signal: c.signal }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+    catch (e) { if (n >= tries) throw e; await new Promise(ok => setTimeout(ok, 1200 * n)); }
+    finally { clearTimeout(t); }
+  }
 }
-async function openMeteo(f = fetch) {
-  const [sea, wx] = (await Promise.all([getJSON(SEA_URL, f), getJSON(WX_URL, f)])).map(j => Array.isArray(j) ? j : [j]);
+async function openMeteo(opts) {
+  const [sea, wx] = (await Promise.all([getJSON(SEA_URL, opts), getJSON(WX_URL, opts)])).map(j => Array.isArray(j) ? j : [j]);
   return { at: Date.now(), sea, wx };
 }
 const goodData = d => !!d && Array.isArray(d.sea) && Array.isArray(d.wx) && d.sea.length === POINTS.length && d.wx.length === SPOTS.length && d.sea.every(s => s.hourly) && d.wx.every(w => w.hourly && w.daily);

@@ -6,8 +6,8 @@ const store = {
   set(k, v) { try { localStorage.setItem('turasurf.' + k, JSON.stringify(v)); } catch (e) { } }
 };
 async function fetchAll() {
-  try { const d = await getJSON('/api/forecast'); if (goodData(d)) return d; } catch (e) { }   // the shared copy
-  const d = await openMeteo();                                                                  // or straight from the source
+  try { const d = await getJSON('/api/forecast', { ms: 9000 }); if (goodData(d)) return d; } catch (e) { }   // the shared copy
+  const d = await openMeteo({ tries: 3 });                                                                  // or straight from the source
   if (!goodData(d)) throw new Error('Forecast came back incomplete');
   return d;
 }
