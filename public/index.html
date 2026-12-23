@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tura Surf</title>
 <meta name="description" content="Best and worst surf times, waves, temperatures, sharks and whales from Bermagui to Eden.">
-<meta name="theme-color" content="#0E2147">
+<meta name="theme-color" content="#9FE3E6" id="theme">
 <meta name="color-scheme" content="light only">
 <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
@@ -15,223 +15,86 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<style>
-@font-face{font-family:"Bowlby";src:url(fonts/bowlby-one.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Hanken";src:url(fonts/hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:light only;
-  --navy:#0E2147;--ink:#1C2B45;--soft:#4C5B73;--paper:#fff;--mist:#E6EFF4;--line:#C9D6DF;
-  --yellow:#FFC62B;--red:#C8202F;--sand:#F3D48F;
-  --t1:#86AFC9;--t2:#5A96C0;--t3:#2C78B4;--t4:#155A9C;--t5:#0C3A78}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.45 Hanken,system-ui,sans-serif}
-main,header{max-width:640px;margin:0 auto}
-button,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none;text-align:left;border-radius:0;-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-h1,h2,h3,p,dl,dd,ul,ol{margin:0;padding:0}
-a{color:var(--t4);text-underline-offset:3px}
-.pad{padding-inline:16px}
-
-.top{background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top)}
-.top header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:10px 16px}
-.pickbeach{position:relative;display:flex;align-items:center;gap:10px;min-height:48px}
-.pickbeach h1{font:400 23px/1.1 Bowlby,Hanken,sans-serif}
-.pickbeach svg{flex:none}
-.pickbeach select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;color:var(--ink);background:#fff}
-.pickbeach:focus-within{outline:3px solid var(--yellow);outline-offset:2px}
-.rider{display:flex;border:2px solid #fff;border-radius:24px;overflow:hidden}
-.rider button{min-height:44px;padding:0 11px;font-weight:600;font-size:15px;color:#fff}
-.rider button[aria-pressed=true]{background:#fff;color:var(--navy)}
-.rider button:focus-visible{outline-color:var(--yellow);outline-offset:-5px}
-
-.days{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(52px,1fr);overflow-x:auto;background:var(--mist);scrollbar-width:none}
-.days::-webkit-scrollbar{display:none}
-.days button{display:grid;justify-items:center;gap:1px;padding:8px 2px 10px;min-height:84px;border-bottom:4px solid transparent}
-.days button[aria-pressed=true]{background:#fff;border-color:var(--navy)}
-.days button:focus-visible{outline-offset:-4px}
-.dn{font-weight:600;font-size:14px}.dd{font-size:14px;color:var(--soft)}
-.chip{display:inline-grid;place-items:center;min-width:40px;height:26px;margin-top:3px;padding:0 6px;border-radius:13px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;color:#fff}
-.chip.t0{background:none;color:var(--soft)}.chip.t1{background:var(--t1);color:var(--navy)}.chip.t2{background:var(--t2);color:#071330}.chip.t3{background:var(--t3)}.chip.t4{background:var(--t4)}.chip.t5{background:var(--t5)}
-
-.hero{position:relative;height:340px;overflow:hidden;color:var(--navy)}
-.hero svg{display:block;width:100%;height:100%}
-.roll{animation:roll 6s ease-in-out infinite}
-.lines path{animation:drift 7s ease-in-out infinite}
-@keyframes roll{0%,100%{transform:translateX(5px) scaleY(.965)}50%{transform:translateX(-5px) scaleY(1)}}
-@keyframes drift{0%,100%{transform:translateX(6px)}50%{transform:translateX(-10px)}}
-@media(prefers-reduced-motion:reduce){.roll,.lines path{animation:none}}
-.over{position:absolute;inset:12px 16px auto;display:flex;justify-content:space-between;gap:16px;pointer-events:none}
-.over p{font-weight:600}
-.over .n{font:400 62px/.95 Bowlby,sans-serif;letter-spacing:-.01em;margin-top:2px}
-.over .n small{font:600 16px/1 Hanken,sans-serif;letter-spacing:0;margin-left:6px}
-.over .w{font-size:19px;line-height:1.2}
-.over .r{text-align:right}
-.over .m{font:400 30px/1.1 Bowlby,sans-serif}
-.hero.danger .w.a{display:inline-block;background:var(--red);color:#fff;padding:4px 9px;margin-top:4px;font-size:17px}
-
-.warn{background:var(--red);color:#fff;padding:12px 16px}
-.warn a{color:#fff}.warn p+p{margin-top:10px}.warn ul{list-style:none;margin-top:2px}.warn li a{display:flex;align-items:center;min-height:44px;font-weight:600}
-.warn li+li{border-top:1px solid rgba(255,255,255,.4)}
-.picks{display:grid;grid-template-columns:1fr 1fr}
-.pick{display:flex;flex-direction:column;align-items:flex-start;padding:14px 16px 16px;min-height:44px}
-.pick h2{font-weight:600;font-size:16px}
-.pick .when{font:400 20px/1.15 Bowlby,sans-serif;margin:3px 0 6px}
-.pick .score b{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
-.pick .why{margin-top:4px;font-size:15px;line-height:1.38}
-.pick.best{background:var(--yellow);color:var(--navy)}
-.pick.worst{background:#D3DEE6;color:var(--navy)}
-.pick.wide,.pick.big,.pick.none{grid-column:1/-1}
-.pick.big{background:var(--navy);color:#fff}
-.pick.big .when{margin-bottom:0}
-.pick.none{background:var(--mist)}
-.pick:focus-visible{outline-offset:-5px}
-
-section{padding-top:30px}
-.h{font:400 21px/1.2 Bowlby,sans-serif;color:var(--navy)}
-.sub{color:var(--soft);margin-top:4px;max-width:60ch}
-.chart{margin-top:14px;touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
-.chart svg{display:block;overflow:visible}
-.chart text{font-family:Hanken,sans-serif;fill:var(--ink)}
-.chart .wB{fill:var(--yellow)}.chart .wW{fill:#D3DEE6}
-.chart .wl{font-size:14px;font-weight:700;text-anchor:middle;fill:var(--navy)}
-.chart .sel{fill:var(--navy);opacity:.11}
-.chart .t1{fill:var(--t1)}.chart .t2{fill:var(--t2)}.chart .t3{fill:var(--t3)}.chart .t4{fill:var(--t4)}.chart .t5{fill:var(--t5)}
-.chart .past{opacity:.35}
-.chart .base{stroke:#9FB0BC;stroke-width:1}
-.chart .rl{font-size:14px;font-weight:600}
-.chart .fill{fill:var(--t3);opacity:.14}
-.chart .ln{fill:none;stroke:var(--t3);stroke-width:2;stroke-linejoin:round}
-.chart .ln2{fill:none;stroke:var(--soft);stroke-width:2;stroke-linejoin:round}
-.chart .dot{fill:var(--t3);stroke:#fff;stroke-width:2}
-.chart .vl{font-size:14px;font-weight:700}
-.chart .wn{font-size:12.5px;text-anchor:middle;font-variant-numeric:tabular-nums}
-.chart .on{fill:var(--red)}.chart .off{fill:var(--t4)}.chart .cr{fill:#7C8B9B}
-.chart .tl{font-size:13px;font-weight:600;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:4px}
-.chart .ax{font-size:13px;text-anchor:middle;fill:var(--soft)}
-.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;color:var(--soft)}
-.key span{display:inline-flex;align-items:center;gap:6px}
-.key svg{flex:none}
-
-.facts{display:grid;grid-template-columns:1fr 1fr;margin-top:12px;column-gap:24px}
-.facts div{border-top:1px solid var(--line);padding:11px 0 13px}
-.facts dt{font-weight:600;color:var(--soft)}
-.facts dd{font:400 23px/1.2 Bowlby,sans-serif;color:var(--navy)}
-.facts small{display:block;font:400 15px/1.35 Hanken,sans-serif;color:var(--ink);margin-top:3px}
-.patrol{border-top:1px solid var(--line);padding-top:12px}
-
-.wild{display:grid;gap:30px}
-.lvl{font-weight:700;font-size:18px;color:var(--navy);margin-top:8px}
-.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:12px}
-.meter i{height:14px;background:#F0D3D5}
-.meter i.on{background:var(--red)}
-.reasons{list-style:none;margin-top:6px}
-.reasons li+li{margin-top:4px}
-.note{color:var(--soft);margin-top:8px}
-.line{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:2px solid var(--navy);border-radius:24px;color:var(--navy);font-weight:600}
-.act{padding-top:16px}.act .line{width:100%}
-.tune{margin-top:14px;background:var(--mist);padding:14px 16px 16px}
-.tune b{color:var(--navy)}
-.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.trio .line{padding:0 6px;background:#fff}
-.link{min-height:44px;text-decoration:underline;text-underline-offset:3px;font-weight:600;color:var(--navy)}
-.alert{display:grid;gap:12px;justify-items:start}
-.alert label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-weight:600}
-.alert select{min-height:48px;padding:0 14px;border:2px solid var(--navy);border-radius:8px;background:#fff;color:var(--ink)}
-.alert .btn{margin:0}
-.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;background:var(--navy);color:#fff;padding:14px 16px;font-weight:600;border:2px solid #fff;z-index:5}
-.btn{display:inline-flex;align-items:center;min-height:48px;margin-top:12px;padding:0 18px;border-radius:24px;background:var(--navy);color:#fff;font-weight:600;text-decoration:none}
-.btn:disabled{opacity:.6}
-.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;margin-top:14px;text-align:center;font-size:14px;color:var(--soft)}
-.months i{display:block;background:#A9C6D9;border-radius:4px 4px 0 0;margin-bottom:4px}
-.months .on{font-weight:800;color:var(--navy)}
-.months .on i{background:var(--t5)}
-
-.coast{list-style:none;margin-top:14px;border-left:6px solid var(--sand)}
-.coast button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 0 9px 12px}
-.coast li+li button{border-top:1px solid var(--line)}
-.coast button[aria-current=true]{background:var(--mist)}
-.coast .chip{margin:0}
-.cn b{display:block;font-weight:700;font-size:17px;color:var(--navy)}
-.cn{font-size:14px;color:var(--soft);line-height:1.3}
-.cn em{display:block;font-style:normal;color:var(--ink)}
-.cw{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;padding-right:10px}
-.cw small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
-.week{display:grid;gap:8px;margin-top:18px}
-.week button{background:var(--mist);padding:12px 16px;min-height:60px}
-.week h3{font-weight:700;font-size:16px;color:var(--navy)}
-
-details{border-top:1px solid var(--line)}
-details:last-of-type{border-bottom:1px solid var(--line)}
-summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:700;color:var(--navy);cursor:pointer;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";width:10px;height:10px;border:solid var(--navy);border-width:0 3px 3px 0;transform:rotate(45deg);margin:0 6px 5px 12px;flex:none}
-details[open] summary::after{transform:rotate(225deg);margin-bottom:-5px}
-.body{padding-bottom:18px;max-width:64ch}
-.body p+p{margin-top:10px}
-.scroll{overflow-x:auto;padding-bottom:16px}
-table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
-th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-thead th{color:var(--soft);font-weight:600}
-.foot{padding-block:24px calc(36px + env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:start}
-.foot p{color:var(--soft)}
-.stale{background:var(--yellow);color:var(--navy);padding:10px 16px;font-weight:600}
-.msg{min-height:70vh;display:grid;align-content:center;justify-items:center;gap:6px;text-align:center;padding:24px}
-.msg p{font:400 21px/1.35 Bowlby,sans-serif;color:var(--navy);max-width:22ch}
-@media(min-width:600px){.wild{grid-template-columns:1fr 1fr;gap:36px}.facts{grid-template-columns:1fr 1fr 1fr}.hero{height:400px}}
-@media(max-width:390px){.pick{padding-inline:12px}.pick .when{font-size:16.5px}}
-@media(max-width:350px){.pickbeach h1{font-size:21px}.over .n{font-size:52px}.pick .when{font-size:15px}}
-</style>
+<link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="top"><header>
-  <div class="pickbeach"><h1 id="beachName">Tura Beach</h1><svg width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="#FFC62B" stroke-width="3.5"/></svg><select id="beach" aria-label="Choose a beach"></select></div>
-  <div class="rider" role="group" aria-label="Rate the surf for"><button data-rider="beginner" aria-pressed="true">Beginner</button><button data-rider="confident" aria-pressed="false">Confident</button></div>
-</header></div>
-<div class="msg" id="msg"><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button></div>
-<main id="app" hidden>
-  <div class="stale" id="stale" hidden>No connection, so this is the last forecast you loaded. It may have changed.</div>
-  <div class="days" id="days" role="group" aria-label="Choose a day"></div>
-  <div class="hero" id="hero"><div id="scene" style="height:100%"></div>
-    <div class="over"><div><p id="at"></p><p class="n"><span id="rate"></span><small>out of 10</small></p><p class="w a" id="rword"></p></div><div class="r"><p>Waves</p><p class="m" id="size"></p><p class="w" id="sword"></p></div></div>
+<header class="top" id="top">
+  <div class="bar">
+    <div class="beach"><h1 id="beachName">Tura Beach</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><select id="beach" aria-label="Choose a beach"></select></div>
+    <div class="rider" role="group" aria-label="Rate the surf for"><button data-rider="beginner" aria-pressed="true">Beginner</button><button data-rider="confident" aria-pressed="false">Confident</button></div>
   </div>
-  <div class="warn" id="warn" hidden></div>
-  <div class="picks" id="picks"></div>
+  <div class="days" id="days" role="group" aria-label="Choose a day" hidden></div>
+</header>
 
-  <div class="act pad"><button class="line" id="share">Send this to a mate</button></div>
+<div class="msg" id="msg"><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button></div>
 
-  <section class="pad"><h2 class="h">Hour by hour</h2><p class="sub">Tap or slide across to change the time. Taller, darker bars mean better surf.</p>
-    <div class="chart" id="chart" role="slider" tabindex="0" aria-label="Time of day"></div>
-    <div class="key"><span><svg width="12" height="15" viewBox="-6 -8 12 15"><path d="M0 -8L5.5 6L0 2.5L-5.5 6Z" fill="#155A9C"/></svg>Off the land, clean</span><span><svg width="12" height="15" viewBox="-6 -8 12 15"><path d="M0 -8L5.5 6L0 2.5L-5.5 6Z" fill="#7C8B9B"/></svg>Across the beach</span><span><svg width="12" height="15" viewBox="-6 -8 12 15"><path d="M0 -8L5.5 6L0 2.5L-5.5 6Z" fill="#C8202F"/></svg>Off the sea, choppy</span></div>
+<main id="app" hidden>
+  <p class="stale" id="stale" hidden>No connection. This is the last forecast you loaded, so it may have changed.</p>
+
+  <section data-tab="surf">
+    <details class="warn" id="warn" hidden><summary id="warnTitle"></summary><div id="warnBody"></div></details>
+    <div class="hero"><div id="scene"></div>
+      <div class="hud"><div><p class="when" id="at"></p><p class="score"><span id="rate"></span><small>/10</small></p><p class="verdict" id="rword"></p></div>
+      <div class="waves"><p class="when">Waves</p><p class="size" id="size"></p><p class="verdict" id="sword"></p></div></div>
+    </div>
+    <div class="time pad"><div id="line" role="slider" tabindex="0" aria-label="Time of day"></div></div>
+    <dl class="stats" id="stats"></dl>
+    <div class="picks pad" id="picks"></div>
+    <div class="pad stack">
+      <div class="fix" id="tune" hidden><div id="tuneAsk"><p>At the beach? The real waves are…</p><div class="trio"><button data-tune="-10">Smaller</button><button data-tune="0" id="tuneOk">Spot on</button><button data-tune="10">Bigger</button></div></div><p id="tuneText"></p><button class="link" id="tuneReset" hidden>Undo</button></div>
+      <p class="patrol" id="patrol"></p>
+      <button class="btn wide" id="share">Send this to a mate</button>
+    </div>
   </section>
 
-  <section class="pad"><h2 class="h" id="hourTitle"></h2><dl class="facts" id="facts"></dl><p class="patrol" id="patrol"></p>
-    <div class="tune" id="tune" hidden><div id="tuneAsk"><p><b>At the beach now?</b> Compare the real waves with the size shown.</p><div class="trio"><button class="line" data-tune="-10">Smaller</button><button class="line" data-tune="0" id="tuneOk">Spot on</button><button class="line" data-tune="10">Bigger</button></div></div><p id="tuneText"></p><button class="link" id="tuneReset" hidden>Undo</button></div></section>
-
-  <section class="pad wild">
-    <div><h2 class="h" id="sharkTitle"></h2><div class="meter" id="sharkMeter" role="img"></div><p class="lvl" id="sharkLabel"></p><ul class="reasons" id="sharkWhy"></ul><p class="note">This is a rough guess from the season, light, rain and water. Nobody can forecast a shark, so check the live alerts too. Get out if you see baitfish or diving birds.</p><a class="btn" href="https://www.sharksmart.nsw.gov.au/shark-activity" target="_blank" rel="noopener">See live shark alerts</a></div>
-    <div><h2 class="h" id="whaleTitle"></h2><div class="months" id="whaleBars" aria-hidden="true"></div><p class="lvl" id="whaleLabel"></p><p id="whaleText"></p><p class="note">Tathra Headland and the Eden Rotary Lookout are good spots to watch from.</p></div>
+  <section data-tab="hours" hidden>
+    <div class="pad"><h2>Tide</h2><div id="tide"></div>
+    <h2 id="hoursTitle">Hour by hour</h2></div>
+    <div class="hours"><div class="hrow head" aria-hidden="true"><span>Time</span><span>Rating</span><span>Waves</span><span>Wind</span><span>Air</span></div><div id="hours"></div></div>
+    <div class="pad"><button class="link" id="earlier" hidden>Show earlier hours</button></div>
   </section>
 
-  <section class="pad"><h2 class="h" id="coastTitle"></h2><p class="sub" id="coastLead"></p><ul class="coast" id="coast"></ul><div class="week" id="week"></div></section>
-
-  <section class="pad"><h2 class="h">Good surf alerts</h2><div class="alert"><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Okay or better</option><option value="6" selected>Good or better</option><option value="8">Cracking only</option></select></label><button class="btn" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div></section>
-
-  <section class="pad">
-    <details><summary>All the numbers in a table</summary><div class="scroll" id="table"></div></details>
-    <details><summary>How the rating works</summary><div class="body">
-      <p>Wave size counts most, then wind, then how far apart the waves are, then tide. Beginner likes waves from knee to waist high. Confident likes chest high to a bit overhead.</p>
-      <p>Wave size is an estimate of the wave’s face at the beach. It takes the forecast out at sea and adjusts it for which way each beach faces and how sheltered it is. Sandbanks move, so the real thing can be bigger or smaller.</p>
-      <p>Best and worst times leave out the hour after sunrise and the hour before sunset, because SharkSmart says to stay out of the water at dawn and dusk.</p>
-      <p>Storms, strong gusts (45 km/h for beginners, 60 for confident) and waves too big for your level drop the rating to 2 or less.</p></div></details>
-    <details><summary>Where the numbers come from</summary><div class="body">
-      <p>Waves, tide, water temperature, wind and weather are from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), which uses models from Météo-France, Copernicus and national weather services.</p>
-      <p>The tide is a computer estimate. Use an official tide table for rock fishing or boating.</p>
-      <p>Shark advice is based on NSW SharkSmart. Whale seasons are from Sapphire Coast tourism. Beach details are from Surf Life Saving Beachsafe. Warnings link to the Bureau of Meteorology. None of them made or checked this app.</p></div></details>
+  <section data-tab="beaches" hidden>
+    <div class="pad"><h2 id="coastTitle"></h2><div id="lead"></div></div>
+    <ul class="coast" id="coast"></ul>
+    <div class="pad"><h2>This week</h2><div class="week" id="week"></div></div>
   </section>
-  <div class="foot pad"><p id="updated"></p><button class="btn" id="refresh" style="margin:0">Refresh</button><p>A forecast can be wrong. Look at the water first, and swim between the flags.</p><p><a href="privacy.html">Privacy</a></p></div>
+
+  <section data-tab="wild" hidden>
+    <div class="pad wild">
+      <div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p><div class="meter" id="sharkMeter" role="img"></div><ul class="why" id="sharkWhy"></ul><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" href="https://www.sharksmart.nsw.gov.au/shark-activity" target="_blank" rel="noopener">See live shark alerts</a></div>
+      <div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p><div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="soft">Good lookouts: Tathra Headland and Eden Rotary Lookout.</p></div>
+    </div>
+  </section>
+
+  <section data-tab="more" hidden>
+    <div class="pad stack">
+      <div class="alert"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Okay or better</option><option value="6" selected>Good or better</option><option value="8">Cracking only</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
+      <div class="fold">
+        <details><summary>What the colours mean</summary><div class="body"><ul class="key"><li><b class="pill p5">8+</b>Cracking</li><li><b class="pill p4">6–8</b>Good</li><li><b class="pill p3">4–6</b>Okay</li><li><b class="pill p2">2–4</b>Poor</li><li><b class="pill p1">0–2</b>Not worth it, or not safe</li></ul></div></details>
+        <details><summary>How the rating works</summary><div class="body">
+          <p>Wave size counts most, then wind, then the gap between waves, then tide. Beginner likes waves from knee to waist high. Confident likes chest high to a bit overhead.</p>
+          <p>Wave size is an estimate for the beach. It takes the forecast out at sea and adjusts it for which way each beach faces and how sheltered it is. Sandbanks move, so the real thing can be bigger or smaller.</p>
+          <p>Best and worst times leave out the hour after sunrise and the hour before sunset, because SharkSmart says to stay out of the water at dawn and dusk.</p>
+          <p>Storms, strong gusts (45 km/h for beginners, 60 for confident) and waves too big for your level drop the rating to 2 or less.</p></div></details>
+        <details><summary>Where the numbers come from</summary><div class="body">
+          <p>Waves, tide, water temperature, wind and weather are from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), which uses models from Météo-France, Copernicus and national weather services.</p>
+          <p>The tide is a computer estimate. Use an official tide table for rock fishing or boating.</p>
+          <p>Shark advice is based on NSW SharkSmart. Whale seasons are from Sapphire Coast tourism. Beach details are from Surf Life Saving Beachsafe. Warnings link to the Bureau of Meteorology. None of them made or checked this app.</p></div></details>
+      </div>
+      <div><p class="soft" id="updated"></p><button class="btn wide" id="refresh">Refresh</button></div>
+      <p class="soft">A forecast can be wrong. Look at the water first, and swim between the flags. <a href="privacy.html">Privacy</a></p>
+    </div>
+  </section>
 </main>
+
+<nav class="tabs" id="tabs" aria-label="Sections" hidden>
+  <a href="#surf"><svg viewBox="0 0 24 24"><path d="M2 18c5 0 8-2 8.500-6.500C10.700 9 9 7.500 6.800 8.400 8 5 11.500 3.500 15 5c4 1.700 4.500 8 7 10v3z"/></svg>Surf</a>
+  <a href="#hours"><svg viewBox="0 0 24 24"><path d="M4 13h3.500v7H4zM10.250 8h3.500v12h-3.500zM16.500 4H20v16h-3.500z"/></svg>Hours</a>
+  <a href="#beaches"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.700A2.700 2.700 0 1 1 12 6.300a2.700 2.700 0 0 1 0 5.400z"/></svg>Beaches</a>
+  <a href="#wild"><svg viewBox="0 0 24 24"><path d="M3 17C5 9 10 4 17 3c-1.500 4-1 9 2.500 14zM2 19h20v2H2z"/></svg>Wildlife</a>
+  <a href="#more"><svg viewBox="0 0 24 24"><path d="M4 6h16v2.400H4zM4 10.800h16v2.400H4zM4 15.600h16V18H4z"/></svg>More</a>
+</nav>
 <div class="toast" id="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>

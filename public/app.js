@@ -1,4 +1,4 @@
-import { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll } from './model.js';
+import { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, metres, clock, clockMin, span, shortSpan, shortWhy, esc, suit, uvWord, gapWord, windWord, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll } from './model.js';
 
 /* ---------- load and save ---------- */
 const store = {
@@ -42,186 +42,175 @@ const dayLabel = date => {
   return date === t ? 'Tomorrow' : dayOf(date).name;
 };
 
-/* ---------- drawing ---------- */
+/* ---------- the picture ---------- */
+const SKY = { low: ['#F9B3A2', '#FFE6BF'], rain: ['#A9C3CA', '#D9E4E4'], cloud: ['#B9DFE2', '#E9F4F0'], clear: ['#9FE3E6', '#E6F8F1'] };
+const mood = (h, day) => h.rain >= .2 || h.code >= 95 ? 'rain' : h.hour < day.rise + 1 || h.hour + 1 > day.set - .5 ? 'low' : h.code >= 3 ? 'cloud' : 'clear';
 function scene(h, day) {
-  const W = 400, base = 296, F = Math.max(.12, h.face), s = Math.min(70, 158 / Math.max(F, 1.7)), H = F * s, p = 1.7 * s;
-  const low = h.hour < day.rise + 1 || h.hour + 1 > day.set - .5;
-  const wet = h.rain >= .2, cloudy = h.code >= 3;
-  const sky = low ? '#FFD79A' : wet ? '#B9CBD6' : cloudy ? '#CFE2EA' : '#A9DDF0';
-  const seaBack = wet ? '#6E9DB0' : '#4FA9C6', f = clamp((h.hour - day.rise) / (day.set - day.rise), 0, 1);
-  const x0 = clamp(330 - 1.4 * H, 118, 200), X = u => (x0 + u * H).toFixed(1), Y = v => (base - v * H).toFixed(1);
-  const back = .3, tail = Math.min(W, x0 + 3.3 * H);
-  const wave = `M-5 ${base + 4}L-5 ${base}L${X(0)} ${base}C${X(.62)} ${Y(-.02)} ${X(1.12)} ${Y(.26)} ${X(1.05)} ${Y(.68)}C${X(1.01)} ${Y(.85)} ${X(.84)} ${Y(.9)} ${X(.66)} ${Y(.7)}C${X(.74)} ${Y(.97)} ${X(1.02)} ${Y(1.03)} ${X(1.3)} ${Y(1)}C${X(1.9)} ${Y(.92)} ${X(2.4)} ${Y(back + .02)} ${tail.toFixed(1)} ${Y(back)}L${W + 5} ${Y(back)}L${W + 5} 340L-5 340Z`;
-  const messy = 1 - h.windScore, bits = [];
-  if (h.kind === 'offshore' && h.wind > 9) for (let i = 0; i < 4; i++) bits.push(`<path d="M${X(1 + i * .12)} ${Y(1.02 + i * .015)}q${(.3 * H + 8).toFixed(1)} ${(-10 - i * 5)} ${(.55 * H + 18 + i * 6).toFixed(1)} ${(-6 - i * 3)}"/>`);
-  const chop = Math.round(messy * 9);
-  for (let i = 0; i < chop; i++) { const cx = x0 + H * 1.5 + ((i * 67) % Math.max(60, W - x0 - H * 1.5)), cy = base - H * .12 + (i * 13) % 34; bits.push(`<path d="M${cx.toFixed(1)} ${cy.toFixed(1)}q5 -6 10 0t10 0"/>`); }
-  const k = p / 100, px = 62;
-  const sunX = 24 + f * 352, sunY = 160 - Math.sin(f * Math.PI) * 14;
-  const rain = wet ? Array.from({ length: 16 }, (_, i) => `<path d="M${i * 26 + 8} ${138 + (i * 19) % 34}l-3 10"/>`).join('') : '';
-  return `<svg viewBox="0 0 400 340" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Drawing to scale: a ${metres(h.face)} wave next to a 1.7 metre person">
-    <rect width="400" height="340" fill="${sky}"/>
-    ${cloudy ? '' : `<circle cx="${sunX.toFixed(0)}" cy="${sunY.toFixed(0)}" r="17" fill="#FFC62B"/>`}
-    <g stroke="#7F9CAB" stroke-width="2" stroke-linecap="round">${rain}</g>
-    <path d="M400 186L400 164C372 160 356 166 338 172C318 178 306 182 292 186Z" fill="#33664F"/>
-    <rect y="185" width="400" height="155" fill="${seaBack}"/>
-    <g class="lines" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"><path d="M20 206h34M150 201h22M262 208h40M352 200h26"/><path d="M96 224h26M205 220h36M318 228h30" style="animation-delay:-3s"/></g>
-    <path d="M0 ${base - 14}C60 ${base - 20} 110 ${base - 8} ${x0 + 10} ${base + 2}L-5 ${base + 60}Z" fill="#F3D48F"/>
-    <g class="roll" style="transform-origin:${x0.toFixed(0)}px ${base}px;animation-duration:${clamp(h.period * .8, 4, 11).toFixed(1)}s"><path d="${wave}" fill="#0B4F8A"/>
-    <path d="M${X(1.05)} ${Y(.68)}C${X(1.01)} ${Y(.85)} ${X(.84)} ${Y(.9)} ${X(.66)} ${Y(.7)}C${X(.74)} ${Y(.97)} ${X(1.02)} ${Y(1.03)} ${X(1.3)} ${Y(1)}C${X(1.12)} ${Y(.98)} ${X(1.08)} ${Y(.86)} ${X(1.05)} ${Y(.68)}Z" fill="#fff"/>
-    <g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">${bits.join('')}</g></g>
-    <path d="M-5 310C50 302 110 ${base + 10} ${x0} ${base + 8}L${x0 + 60} 340L-5 340Z" fill="#F3D48F"/>
-    <g transform="translate(${px} ${base + 6}) scale(${k.toFixed(3)})" fill="#0E2147">
-      <circle cx="0" cy="-92" r="7.5"/>
-      <path d="M-9 -80Q0 -85 9 -80L15 -52L10 -50L7 -66L7 -44L9 0L2 0L0 -38L-2 0L-9 0L-7 -44L-7 -66L-12 -48L-17 -50Z"/>
-      <rect x="13" y="-66" width="9" height="46" rx="4.5" fill="#FFC62B" transform="rotate(6 17 -43)"/>
-    </g>
+  /* drawn to scale: s is pixels per metre, the person is 1.7 m */
+  const W = 400, base = 262, F = Math.max(.12, h.face), s = Math.min(66, 142 / Math.max(F, 1.7)), H = F * s, p = 1.7 * s;
+  const m = mood(h, day), [top, low] = SKY[m], f = clamp((h.hour - day.rise) / (day.set - day.rise), 0, 1);
+  const x0 = clamp(330 - 1.4 * H, 120, 205), X = u => (x0 + u * H).toFixed(1), Y = v => (base - v * H).toFixed(1), tail = Math.min(W, x0 + 3.3 * H).toFixed(1);
+  const sea = m === 'rain' ? ['#6FA3AC', '#4D8893'] : ['#5CC5C9', '#2FA3B0'];
+  const wave = `M-5 ${base + 4}L-5 ${base}L${X(0)} ${base}C${X(.62)} ${Y(-.02)} ${X(1.12)} ${Y(.26)} ${X(1.05)} ${Y(.68)}C${X(1.01)} ${Y(.85)} ${X(.84)} ${Y(.9)} ${X(.66)} ${Y(.7)}C${X(.74)} ${Y(.97)} ${X(1.02)} ${Y(1.03)} ${X(1.3)} ${Y(1)}C${X(1.9)} ${Y(.92)} ${X(2.4)} ${Y(.32)} ${tail} ${Y(.3)}L${W + 5} ${Y(.3)}L${W + 5} 310L-5 310Z`;
+  const shine = `M${X(.05)} ${base}C${X(.62)} ${Y(-.02)} ${X(1.12)} ${Y(.26)} ${X(1.05)} ${Y(.68)}C${X(1.36)} ${Y(.22)} ${X(.92)} ${Y(-.12)} ${X(.05)} ${base}Z`;
+  const lip = `M${X(1.05)} ${Y(.68)}C${X(1.01)} ${Y(.85)} ${X(.84)} ${Y(.9)} ${X(.66)} ${Y(.7)}C${X(.74)} ${Y(.97)} ${X(1.02)} ${Y(1.03)} ${X(1.3)} ${Y(1)}C${X(1.12)} ${Y(.98)} ${X(1.08)} ${Y(.86)} ${X(1.05)} ${Y(.68)}Z`;
+  const bits = [];
+  if (h.kind === 'offshore' && h.wind > 9) for (let i = 0; i < 3; i++) bits.push(`<path d="M${X(1.02 + i * .13)} ${Y(1.03 + i * .02)}q${(.3 * H + 8).toFixed(1)} ${-9 - i * 5} ${(.5 * H + 16 + i * 6).toFixed(1)} ${-5 - i * 3}"/>`);
+  for (let i = 0, n = Math.round((1 - h.windScore) * 7); i < n; i++) { const cx = x0 + H * 1.6 + ((i * 67) % Math.max(50, W - x0 - H * 1.6 - 24)), cy = base - H * .1 + (i * 13) % 30; bits.push(`<path d="M${cx.toFixed(1)} ${cy.toFixed(1)}q5 -6 10 0t10 0"/>`); }
+  const cloud = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0a11 11 0 0 1 3-21a17 17 0 0 1 32-5a13 13 0 0 1 20 9a9 9 0 0 1 1 17z"/>`;
+  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Drawing to scale: a ${metres(h.face)} wave next to a 1.7 metre person">
+    <defs><linearGradient id="g1" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient><linearGradient id="g2" x2="0" y2="1"><stop stop-color="${sea[0]}"/><stop offset="1" stop-color="${sea[1]}"/></linearGradient><linearGradient id="g3" x2="0" y2="1"><stop stop-color="#0E8391"/><stop offset="1" stop-color="#0A5566"/></linearGradient></defs>
+    <rect y="-100" width="400" height="256" fill="${top}"/><rect width="400" height="158" fill="url(#g1)"/>
+    ${m === 'clear' || m === 'low' ? `<circle cx="${(180 + f * 90).toFixed(0)}" cy="${(146 - Math.sin(f * Math.PI) * 8).toFixed(0)}" r="17" fill="${m === 'low' ? '#FF8A5B' : '#FFCB47'}"/>` : ''}
+    ${m === 'cloud' || m === 'rain' ? `<g fill="#fff" fill-opacity="${m === 'rain' ? .5 : .8}">${cloud(196, 146, .8)}${cloud(20, 152, .55)}</g>` : ''}
+    ${m === 'rain' ? `<g stroke="#5F868F" stroke-width="2" stroke-linecap="round">${Array.from({ length: 15 }, (_, i) => `<path d="M${i * 27 + 8} ${128 + (i * 17) % 24}l-3 9"/>`).join('')}</g>` : ''}
+    <path d="M400 158V134C372 130 352 136 336 143C316 151 304 154 290 158Z" fill="#D9704E"/><path d="M400 137V130C372 125 352 131 338 138C352 137 380 135 400 143Z" fill="#2E7D67"/>
+    <rect y="157" width="400" height="150" fill="url(#g2)"/>
+    <g class="lines" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"><path d="M20 176h34M150 171h22M262 178h40M352 170h26"/><path d="M96 194h26M205 190h36M318 198h30" style="animation-delay:-3s"/></g>
+    <path d="M0 ${base - 14}C60 ${base - 20} 110 ${base - 8} ${x0 + 10} ${base + 2}L-5 ${base + 50}Z" fill="#F9DDB8"/>
+    <g class="roll" style="transform-origin:${x0.toFixed(0)}px ${base}px;animation-duration:${clamp(h.period * .8, 4, 11).toFixed(1)}s"><path d="${wave}" fill="url(#g3)"/><path d="${shine}" fill="#46C3C4"/><path d="${lip}" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">${bits.join('')}</g></g>
+    <path d="M-5 276C50 268 110 ${base + 10} ${x0} ${base + 8}L${x0 + 60} 310L-5 310Z" fill="#F9DDB8"/>
+    <g transform="translate(60 ${base + 6}) scale(${(p / 100).toFixed(3)})" fill="#06343F"><rect x="11" y="-70" width="15" height="50" rx="7.500" fill="#FF8A5B" transform="rotate(5 18 -45)"/><circle cy="-92" r="7.8"/><path d="M-10 -78Q0 -85 10 -78L16 -56Q17 -50 12 -49L8 -64L8 -44L9 -2Q9 0 6 0L2 0L0 -38L-2 0L-6 0Q-9 0 -9 -2L-8 -44L-8 -64L-12 -48Q-17 -48 -16 -54Z"/></g>
   </svg>`;
 }
+const arrow = (h, n = 20) => `<svg width="${n}" height="${n}" viewBox="-10 -10 20 20" aria-hidden="true"><path transform="rotate(${Math.round((h.from + 180) % 360)})" d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z" fill="${h.kind === 'onshore' ? '#C4314B' : h.kind === 'offshore' ? '#067782' : '#6F8C93'}"/></svg>`;
 
-function chart(day, W) {
-  const hs = day.light, n = hs.length, cw = W / n, sel = hs.findIndex(h => h.hour === state.hour);
-  const x = i => i * cw + cw / 2, win = day.win, out = [];
-  const R = { top: 26, h: 78 }, V = { top: 158, h: 44 }, A = { top: 248 }, T = { top: 324, h: 38 }, H = 406;
-  const nowIdx = day.date === state.now.date ? state.now.hour : -1;
-  if (win && !win.flat && !win.out) for (const [w, cls, txt] of [[win.worst, 'wW', 'Worst'], [win.best, 'wB', 'Best']]) {
-    const a = hs.findIndex(h => h.hour === w.from), b = a + w.hs.length;
-    out.push(`<rect class="${cls}" x="${(a * cw).toFixed(1)}" y="0" width="${((b - a) * cw).toFixed(1)}" height="${R.top + R.h}"/><text class="wl" x="${((a + b) / 2 * cw).toFixed(1)}" y="16">${txt}</text>`);
+/* the day as bars: taller and greener is better */
+function dayBars() {
+  const day = today(), L = day.light, W = Math.max(260, Math.round($('line').clientWidth || 340)), n = L.length, cw = W / n, marks = day.win && !day.win.flat && !day.win.out, top = marks ? 30 : 10, bh = 50, base = top + bh, out = [];
+  const nowH = day.date === state.now.date ? state.now.hour : -1, w = day.win, i = L.findIndex(h => h.hour === state.hour);
+  if (i >= 0) out.push(`<rect class="pick-col" x="${(i * cw).toFixed(1)}" y="${top - 6}" width="${cw.toFixed(1)}" height="${bh + 32}" rx="7"/>`);
+  L.forEach((h, k) => { const t = Math.max(6, h.rating / 10 * bh), bw = Math.min(24, cw - 4); out.push(`<rect class="c${tier(h.rating)}${h.hour < nowH ? ' gone' : ''}" x="${(k * cw + (cw - bw) / 2).toFixed(1)}" y="${(base - t).toFixed(1)}" width="${bw.toFixed(1)}" height="${t.toFixed(1)}" rx="4"/>`); });
+  if (marks) {
+    const tags = [[w.best, 'Best'], [w.worst, 'Worst']].map(([q, t]) => { const k = L.findIndex(h => h.hour === q.from), x1 = k * cw + 3, x2 = (k + q.hs.length) * cw - 3, label = `${t} ${shortSpan(q)}`; return { x1, x2, label, half: label.length * 3.9 + 2, x: (x1 + x2) / 2 }; }).sort((p, q) => p.x - q.x);
+    const [p, q] = tags; p.x = clamp(p.x, p.half, W - p.half); q.x = clamp(q.x, q.half, W - q.half);
+    const over = p.x + p.half + 8 - (q.x - q.half); if (over > 0) { p.x = Math.max(p.half, p.x - over / 2); q.x = Math.min(W - q.half, Math.max(q.x, p.x + p.half + q.half + 8)); p.x = Math.min(p.x, q.x - q.half - p.half - 8); }
+    for (const g of tags) out.push(`<path class="brk" d="M${g.x1.toFixed(1)} 23H${g.x2.toFixed(1)}"/><text class="tag" x="${g.x.toFixed(1)}" y="14">${g.label}</text>`);
   }
-  if (sel >= 0) out.push(`<rect class="sel" x="${(sel * cw).toFixed(1)}" y="${R.top}" width="${cw.toFixed(1)}" height="${H - R.top - 20}"/>`);
-  hs.forEach((h, i) => {
-    const bh = Math.max(3, h.rating / 10 * R.h), bw = Math.min(24, cw - 3), by = R.top + R.h - bh, r = Math.min(4, bh);
-    out.push(`<path class="t${tier(h.rating)}${h.hour < nowIdx ? ' past' : ''}" d="M${(x(i) - bw / 2).toFixed(1)} ${R.top + R.h}V${(by + r).toFixed(1)}q0 ${-r} ${r} ${-r}h${(bw - 2 * r).toFixed(1)}q${r} 0 ${r} ${r}V${R.top + R.h}Z"/>`);
-  });
-  out.push(`<line class="base" x1="0" x2="${W}" y1="${R.top + R.h}" y2="${R.top + R.h}"/>`);
-  const line = (vals, box, lo, hi) => vals.map((v, i) => [x(i), box.top + box.h - (v - lo) / ((hi - lo) || 1) * box.h]);
-  const path = p => 'M' + p.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L');
-  const faces = hs.map(h => h.face), top = Math.max(1, ...faces), wp = line(faces, V, 0, top), pk = faces.indexOf(Math.max(...faces));
-  out.push(`<text class="rl" x="0" y="${V.top - 28}">Wave size</text><path class="fill" d="${path(wp)}L${x(n - 1).toFixed(1)} ${V.top + V.h}L${x(0).toFixed(1)} ${V.top + V.h}Z"/><path class="ln" d="${path(wp)}"/><line class="base" x1="0" x2="${W}" y1="${V.top + V.h}" y2="${V.top + V.h}"/>`);
-  out.push(`<circle class="dot" cx="${wp[pk][0].toFixed(1)}" cy="${wp[pk][1].toFixed(1)}" r="4.5"/><text class="vl" text-anchor="${pk < 2 ? 'start' : pk > n - 3 ? 'end' : 'middle'}" x="${(pk < 2 ? 0 : pk > n - 3 ? W : wp[pk][0]).toFixed(1)}" y="${(wp[pk][1] - 9).toFixed(1)}">${metres(faces[pk])}</text>`);
-  out.push(`<text class="rl" x="0" y="${A.top - 18}">Wind, km/h</text>`);
-  hs.forEach((h, i) => { out.push(`<path class="${h.kind === 'onshore' ? 'on' : h.kind === 'offshore' ? 'off' : 'cr'}" transform="translate(${x(i).toFixed(1)} ${A.top}) rotate(${(h.from + 180) % 360})" d="M0 -8L5.5 6L0 2.5L-5.5 6Z"/><text class="wn" x="${x(i).toFixed(1)}" y="${A.top + 24}">${Math.round(h.wind)}</text>`); });
-  const td = hs.map(h => h.tide);
-  if (td.every(num)) {
-    const lo = Math.min(...td), hi = Math.max(...td), tp = line(td, T, lo, hi);
-    out.push(`<text class="rl" x="0" y="${T.top - 27}">Tide</text><path class="ln2" d="${path(tp)}"/>`);
-    for (const t of day.tides) {
-      const i = t.t - hs[0].hour; if (i < 0 || i > n - 1) continue;
-      const yy = t.high ? T.top - 6 : T.top + T.h + 16, xx = clamp(i * cw + cw / 2, 46, W - 46);
-      out.push(`<text class="tl" x="${xx.toFixed(1)}" y="${yy}">${t.high ? 'High' : 'Low'} ${clockMin(t.t)}</text>`);
-    }
-  }
-  hs.forEach((h, i) => { if (h.hour % 3 === 0) out.push(`<text class="ax" x="${x(i).toFixed(1)}" y="${H - 3}">${clock(h.hour).replace(' ', '')}</text>`); });
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${out.join('')}</svg>`;
+  L.forEach((h, k) => { if (h.hour % 3 === 0) out.push(`<text class="ax" x="${((k + .5) * cw).toFixed(1)}" y="${base + 19}">${clock(h.hour).replace(' ', '')}</text>`); });
+  $('line').innerHTML = `<svg width="${W}" height="${base + 26}" viewBox="0 0 ${W} ${base + 26}" aria-hidden="true">${out.join('')}</svg>`;
+  const h = L[i], el = $('line'); if (!h) return;
+  el.setAttribute('aria-valuemin', L[0].hour); el.setAttribute('aria-valuemax', L[n - 1].hour); el.setAttribute('aria-valuenow', h.hour);
+  el.setAttribute('aria-valuetext', `${clock(h.hour)}, rating ${h.rating.toFixed(1)} out of 10, waves ${metres(h.face)}`);
+}
+function tideChart() {
+  const day = today(), A = day.all.filter(h => num(h.tide)); if (A.length < 20) { $('tide').innerHTML = '<p class="soft">No tide numbers for this day.</p>'; return; }
+  const W = Math.max(260, Math.round($('tide').clientWidth || Math.min(innerWidth, 640) - 36)), top = 44, bh = 52, v = A.map(h => h.tide), lo = Math.min(...v), hi = Math.max(...v);
+  const X = t => t / 23 * W, Y = q => top + bh - (q - lo) / (hi - lo || 1) * bh, P = A.map(h => [X(h.hour), Y(h.tide)]);
+  let d = `M${P[0]}`; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], e = P[Math.min(P.length - 1, i + 2)]; d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)} ${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`; }
+  const at = t => { const i = clamp(Math.floor(t), 0, 22); return Y(A[i].tide + (A[i + 1].tide - A[i].tide) * (t - i)); };
+  const marks = day.tides.map(t => { const x = X(t.t), y = at(t.t), tx = clamp(x, 36, W - 36); return `<circle class="tdot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6"/><text class="tl2" x="${tx.toFixed(1)}" y="${t.high ? 12 : top + bh + 22}">${t.high ? 'High' : 'Low'}</text><text class="tl" x="${tx.toFixed(1)}" y="${t.high ? 29 : top + bh + 39}">${clockMin(t.t)}</text>`; });
+  const bottom = top + bh + 8;
+  $('tide').innerHTML = `<svg width="${W}" height="${top + bh + 46}" viewBox="0 0 ${W} ${top + bh + 46}" role="img" aria-label="${day.tides.map(t => (t.high ? 'High' : 'Low') + ' tide around ' + clockMin(t.t)).join(', ')}"><path class="tfill" d="${d}L${W} ${bottom}L0 ${bottom}Z"/><path class="tline" d="${d}"/>${marks.join('')}</svg>`;
 }
 
-/* ---------- page ---------- */
+/* ---------- screens ---------- */
+const pill = r => `<b class="pill p${r === null ? 0 : tier(r)}">${r === null ? '–' : r.toFixed(1)}</b>`;
 function render() {
   if (!state.data || !build()) return;
-  const { spot, days } = cur(), day = today();
+  const { spot, days } = cur(), day = today(), L = dayLabel(day.date), w = day.win;
   if (state.hour === null || !day.light.some(h => h.hour === state.hour)) state.hour = defaultHour(day);
-  $('msg').hidden = true; $('app').hidden = false;
+  $('msg').hidden = true; for (const id of ['app', 'days', 'tabs']) $(id).hidden = false;
   $('beach').value = spot.id; $('beachName').textContent = spot.name;
   for (const b of document.querySelectorAll('[data-rider]')) b.setAttribute('aria-pressed', b.dataset.rider === state.rider);
+  $('days').innerHTML = days.map(d => `<button data-date="${d.date}" aria-pressed="${d.date === day.date}">${d.date === state.now.date ? 'Today' : dayOf(d.date).name.slice(0, 3)}${pill(d.win ? d.win.best.rating : null)}</button>`).join('');
 
-  $('days').innerHTML = days.map(d => {
-    const o = dayOf(d.date), r = d.win ? d.win.best.rating : null;
-    return `<button data-date="${d.date}" aria-pressed="${d.date === day.date}"><span class="dn">${d.date === state.now.date ? 'Today' : o.name.slice(0, 3)}</span><span class="dd">${o.d}</span><span class="chip t${r === null ? 0 : tier(r)}">${r === null ? '–' : r.toFixed(1)}</span></button>`;
-  }).join('');
-
-  const w = day.win, L = dayLabel(day.date);
-  if (!w) $('picks').innerHTML = `<div class="pick none"><h2>Done for today</h2><p>It is too close to dark to paddle out. Tap tomorrow to plan ahead.</p></div>`;
+  const mid = q => q.hs[Math.floor((q.hs.length - 1) / 2)].hour;
+  const card = (t, q, full) => `<button class="pick${full ? ' full' : ''}" data-hour="${mid(q)}"><h2>${t}</h2><span class="t">${shortSpan(q)}</span><span class="r">${pill(q.rating)} ${word(q.rating)}</span><span class="n">${esc(shortWhy(q))}</span></button>`;
+  if (!w) $('picks').innerHTML = '<div class="pick full"><h2>Done for today</h2><span class="n">It’s too close to dark to head out. Tap tomorrow to plan ahead.</span></div>';
   else {
-    const card = (cls, title, win, bad) => `<button class="pick ${cls}" data-hour="${win.hs[Math.floor((win.hs.length - 1) / 2)].hour}"><h2>${title}</h2><span class="when">${span(win)}</span><span class="score"><b>${win.rating.toFixed(1)}</b> ${word(win.rating)}</span><span class="why">${esc(why(win, state.rider, bad))}</span></button>`;
-    const reasons = [...new Set(day.light.filter(h => h.danger).map(h => h.danger.toLowerCase().replace(' for beginners', '')))].join(', ');
-    $('picks').innerHTML = (w.out ? `<div class="pick none"><h2>${L === 'Today' ? 'Stay out for the rest of today' : 'Give this day a miss'}</h2><p>No good time here for ${state.rider === 'beginner' ? 'a beginner' : 'surfing'}: ${esc(reasons)}.</p></div>` : w.flat ? card('best wide', L === 'Today' ? 'Much the same for the rest of today' : 'Much the same all day', w.best, false) : card('best', w.best.rating < 4 ? 'Least bad time' : 'Best time', w.best, false) + card('worst', 'Worst time', w.worst, true)) +
-      `<button class="pick big" data-hour="${w.big.hour}"><h2>Biggest waves</h2><span class="when">${metres(w.big.face)} around ${clock(w.big.hour)}</span><span class="why">${sizeWord(w.big.face)}${w.big.danger ? '. ' + w.big.danger + '.' : '.'}</span></button>`;
+    const reasons = [...new Set(day.light.filter(h => h.danger && (day.date !== state.now.date || h.hour >= state.now.hour)).map(h => h.danger.toLowerCase().replace(' for beginners', '')))].join(', ');
+    $('picks').innerHTML = (w.out ? `<div class="pick full"><h2>${L === 'Today' ? 'Stay out for the rest of today' : 'Give this day a miss'}</h2><span class="n">Not safe${state.rider === 'beginner' ? ' for beginners' : ''}: ${esc(reasons)}.</span></div>`
+      : w.flat ? card(L === 'Today' ? 'Much the same from here' : 'Much the same all day', w.best, true) : card(w.best.rating < 4 ? 'Least bad' : 'Best time', w.best) + card('Worst time', w.worst))
+      + `<button class="pick full row" data-hour="${w.big.hour}"><h2>Biggest waves</h2><span class="t">${metres(w.big.face)}</span><span class="n">${sizeWord(w.big.face)} around ${clock(w.big.hour)}</span></button>`;
   }
-  $('warn').innerHTML = warning(day);
-  $('warn').hidden = !$('warn').innerHTML;
-
-  drawChart();
-  coast(day.date);
-  $('table').innerHTML = `<table><thead><tr><th>Time</th><th>Rating</th><th>Waves</th><th>Wind</th><th>Air</th><th>Water</th></tr></thead><tbody>${day.light.map(h => `<tr><th>${clock(h.hour)}</th><td>${h.rating.toFixed(1)}</td><td>${metres(h.face)}</td><td>${Math.round(h.wind)} ${h.kind}</td><td>${Math.round(h.air)}°</td><td>${num(h.sst) ? Math.round(h.sst) + '°' : '–'}</td></tr>`).join('')}</tbody></table>`;
-  $('patrol').innerHTML = `${spot.patrol ? 'Lifeguards patrol here in the summer holidays, usually 9 am to 5 pm.' : 'This beach is not on the council lifeguard list. The closest patrolled beaches are ' + (spot.id === 'cuttagee' ? 'Camel Rock and Tathra.' : 'Short Point and Main Beach.')}${spot.hazard ? ` Beachsafe rates it ${spot.hazard} out of 10 for hazards.` : ''} <a href="${spot.url}" target="_blank" rel="noopener">Check today’s patrol on Beachsafe</a>`;
+  showWarning();
+  $('patrol').innerHTML = `${spot.patrol ? '<b>Lifeguards</b> in the summer holidays, usually 9 am to 5 pm.' : `<b>No lifeguards</b> on the council list. Closest: ${spot.id === 'cuttagee' ? 'Camel Rock and Tathra' : 'Short Point and Main Beach'}.`} <a href="${spot.url}" target="_blank" rel="noopener">Check today on Beachsafe</a>`;
   $('updated').textContent = 'Forecast loaded ' + new Date(state.data.at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' });
   $('stale').hidden = !state.saved;
-  tuneBox(); alertBox();
-  renderHour();
+  tuneBox(); alertBox(); beaches(day.date); renderHour(); tideChart();
 }
 function warning(day) {
-  const hs = day.light.filter(h => day.date !== state.now.date || h.hour >= state.now.hour);
-  const bits = [], gust = Math.max(0, ...hs.map(h => h.gust || 0)), sea = Math.max(0, ...hs.map(h => h.sea || 0));
-  if (hs.some(h => h.storm)) bits.push('possible thunderstorms');
+  const hs = day.light.filter(h => day.date !== state.now.date || h.hour >= state.now.hour), bits = [];
+  const gust = Math.max(0, ...hs.map(h => h.gust || 0)), sea = Math.max(0, ...hs.map(h => h.sea || 0)), bom = cur().days.indexOf(day) < 3 ? state.warnings : [];
+  if (hs.some(h => h.storm)) bits.push('storm risk');
   if (gust >= 60) bits.push(`gusts to ${Math.round(gust)} km/h`);
-  if (sea >= 2.5) bits.push(`${metres(sea)} seas offshore`);
-  const soon = cur().days.indexOf(day) < 3, bom = soon ? state.warnings : [], out = [];
-  if (bits.length) {
-    const t = bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits[0];
-    out.push(`<p><strong>Rough day.</strong> ${t[0].toUpperCase() + t.slice(1)}. Stay off the rocks${bom.length ? '.' : ' and check <a href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener">BOM warnings</a> before you go.'}</p>`);
-  }
-  if (bom.length) out.push(`<p><strong>BOM warnings out now.</strong> Tap to see the days and coasts they cover.</p><ul>${bom.map(w => `<li><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a></li>`).join('')}</ul>`);
-  return out.join('');
+  if (sea >= 2.5) bits.push(`${metres(sea)} seas`);
+  if (!bits.length && !bom.length) return null;
+  const title = bits.length ? 'Rough day: ' + bits.join(', ') : 'BOM: ' + bom[0].title.replace('New South Wales', 'NSW');
+  return { title, body: (bits.length ? '<p>Stay off the rocks.</p>' : '') + `<ul>${bom.map(q => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">BOM: ${esc(q.title)}</a></li>`).join('') || '<li><a href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener">Check BOM warnings</a></li>'}</ul>` };
 }
+function showWarning() { const q = warning(today()); $('warn').hidden = !q; if (q) { $('warnTitle').textContent = q.title; $('warnBody').innerHTML = q.body; } }
 async function loadWarnings() {
   try {
     const j = await getJSON('/api/warnings');
     state.warnings = (Array.isArray(j.warnings) ? j.warnings : []).filter(w => typeof w.title === 'string' && /^https:\/\/([a-z]+\.)?bom\.gov\.au\//.test(w.url));
-    if (state.built) { $('warn').innerHTML = warning(today()); $('warn').hidden = !$('warn').innerHTML; }
+    if (state.built) showWarning();
   } catch (e) { }
 }
-function drawChart() {
-  const el = $('chart'), day = today(), W = Math.max(280, Math.round(el.clientWidth || 360));
-  el.innerHTML = chart(day, W);
-  const h = day.light.find(q => q.hour === state.hour);
-  el.setAttribute('aria-valuemin', day.light[0].hour); el.setAttribute('aria-valuemax', day.light[day.light.length - 1].hour);
-  el.setAttribute('aria-valuenow', h.hour); el.setAttribute('aria-valuetext', `${clock(h.hour)}, rating ${h.rating.toFixed(1)} out of 10, waves ${metres(h.face)}`);
-}
+
 function renderHour() {
   const { spot } = cur(), day = today(), h = day.light.find(q => q.hour === state.hour), o = dayOf(day.date);
   const isNow = day.date === state.now.date && h.hour === state.now.hour, at = isNow ? 'now' : 'at ' + clock(h.hour);
+  const sky = SKY[mood(h, day)][0]; document.documentElement.style.setProperty('--sky', sky); $('theme').content = sky;
   $('scene').innerHTML = scene(h, day);
-  $('at').textContent = isNow ? 'Right now' : `${dayLabel(day.date)}, ${clock(h.hour)}`;
-  $('rate').textContent = h.rating.toFixed(1);
-  $('rword').textContent = h.danger || word(h.rating);
-  $('hero').classList.toggle('danger', !!h.danger);
+  $('at').textContent = isNow ? 'Right now' : `${dayLabel(day.date) === 'Today' ? 'Today' : `${o.name.slice(0, 3)} ${o.d} ${MONTHS[o.m].slice(0, 3)}`}, ${clock(h.hour)}`;
+  $('rate').textContent = h.rating.toFixed(1); $('rword').textContent = h.danger || word(h.rating); $('rword').className = 'verdict' + (h.danger ? ' bad' : '');
   $('size').textContent = metres(h.face); $('sword').textContent = sizeWord(h.face);
-  const next = day.tides.find(t => t.t > h.hour), i = day.all.findIndex(q => q.hour === h.hour), nx = day.all[i + 1] || day.all[i], pv = day.all[i + 1] ? h : day.all[i - 1];
-  const rising = nx.tide > pv.tide;
-  const row = (k, v, s) => `<div><dt>${k}</dt><dd>${v}<small>${s}</small></dd></div>`;
-  $('hourTitle').textContent = isNow ? 'Conditions now' : `Conditions at ${clock(h.hour)}`;
-  $('facts').innerHTML =
-    row('Air', num(h.air) ? Math.round(h.air) + '°' : '–', h.rain >= .2 ? h.rain.toFixed(1) + ' mm of rain this hour' : h.code >= 95 ? 'Storm risk' : h.code >= 3 ? 'Cloudy' : 'Mostly clear') +
-    row('Water', num(h.sst) ? Math.round(h.sst) + '°' : '–', num(h.sst) ? wetsuit(h.sst) : 'No reading') +
-    row('Waves', metres(h.face), `${Math.round(h.period)} seconds apart, ${metres(h.sea)} out at sea from the ${compass(h.seaDir)}`) +
-    row('Wind', Math.round(h.wind) + ' km/h', `From the ${compass(h.from)}, ${h.kind}. Gusts ${Math.round(h.gust)}`) +
-    row('Tide', num(h.tide) ? (rising ? 'Rising' : 'Falling') : '–', next ? `${next.high ? 'High' : 'Low'} around ${clockMin(next.t)}` : 'Next turn is after midnight') +
-    row('UV', num(h.uv) ? String(Math.round(h.uv)) : '–', num(h.uv) && Math.round(h.uv) >= 3 ? 'Sunscreen and a rashie' : 'Low');
-  const s = shark(spot, h, day, o.m), wh = whale(h, o.m);
-  $('sharkTitle').textContent = `Shark chance ${at}`;
-  $('sharkMeter').innerHTML = [1, 2, 3, 4, 5].map(i => `<i class="${i <= s.n ? 'on' : ''}"></i>`).join('');
-  $('sharkMeter').setAttribute('aria-label', `${s.n} out of 5`);
-  $('sharkLabel').textContent = s.label;
+  const next = day.tides.find(t => t.t > h.hour), i = day.all.findIndex(q => q.hour === h.hour), up = (day.all[i + 1] || h).tide > (day.all[i + 1] ? h : day.all[i - 1]).tide;
+  const n = (v, f = Math.round) => num(v) ? f(v) : '–', stat = (k, v, s, t) => `<div><dt>${k}</dt><dd${t ? ' class="t"' : ''}>${v}</dd><small>${s}</small></div>`;
+  $('stats').innerHTML =
+    stat('Wind ' + arrow(h, 18), `${n(h.wind)}<i>km/h</i>`, windWord(h.kind)) +
+    stat('Water', `${n(h.sst)}°`, num(h.sst) ? suit(h.sst) : 'No reading') +
+    stat('Air', `${n(h.air)}°`, h.rain >= .2 ? 'Rain' : h.code >= 95 ? 'Storm risk' : h.code >= 3 ? 'Cloudy' : 'Clear') +
+    stat('Tide', num(h.tide) ? (up ? 'Rising' : 'Falling') : '–', next ? `${next.high ? 'High' : 'Low'} ${clockMin(next.t)}` : 'Turns after midnight', true) +
+    stat('Gusts', `${n(h.gust)}<i>km/h</i>`, h.gust >= 45 ? 'Strong' : h.gust >= 28 ? 'Gusty' : 'Light') +
+    stat('Wave gap', `${n(h.period)}<i>sec</i>`, gapWord(h.period)) +
+    stat('Out at sea', `${n(h.sea, v => v.toFixed(1))}<i>m</i>`, h.sea >= 2.5 ? 'Big' : h.sea >= 1.5 ? 'Bumpy' : 'Calm') +
+    stat('UV', n(h.uv), num(h.uv) ? uvWord(Math.round(h.uv)) : 'No reading');
+  dayBars(); hourRows();
+  const s = shark(spot, h, day, o.m), q = whale(h, o.m);
+  $('sharkTitle').textContent = `Shark chance ${at}`; $('sharkLabel').textContent = s.label;
+  $('sharkMeter').style.setProperty('--c', ['', '', '#4CC9A7', '#FFCB47', '#FF8A5B', '#C4314B'][s.n]);
+  $('sharkMeter').innerHTML = [1, 2, 3, 4, 5].map(k => `<i class="${k <= s.n ? 'on' : ''}"></i>`).join(''); $('sharkMeter').setAttribute('aria-label', `${s.n} out of 5`);
   $('sharkWhy').innerHTML = s.reasons.map(r => `<li>${esc(r)}</li>`).join('');
-  $('whaleTitle').textContent = `Whale chance in ${MONTHS[o.m]}`;
-  $('whaleLabel').textContent = wh.label;
-  $('whaleText').textContent = wh.season + ' ' + wh.look;
-  $('whaleBars').innerHTML = WHALE.map((v, i) => `<span class="${i === o.m ? 'on' : ''}"><i style="height:${8 + v * 14}px"></i>${MONTHS[i][0]}</span>`).join('');
+  $('whaleTitle').textContent = `Whale chance in ${MONTHS[o.m]}`; $('whaleLabel').textContent = q.label;
+  $('whaleWhy').innerHTML = [q.season, q.look].map(r => `<li>${esc(r)}</li>`).join('');
+  $('whaleBars').innerHTML = WHALE.map((v, k) => `<span class="${k === o.m ? 'on' : ''}"><i style="height:${8 + v * 15}px"></i>${MONTHS[k][0]}</span>`).join('');
 }
-function coast(date) {
-  const rows = state.built.map(b => ({ b, d: b.days.find(x => x.date === date) })).filter(r => r.d && r.d.win);
-  const lead = rows.length ? rows.reduce((a, r) => r.d.win.best.rating > a.d.win.best.rating ? r : a) : null;
-  $('coastTitle').textContent = date === state.now.date ? 'Along the coast today' : 'Along the coast ' + (dayLabel(date) === 'Tomorrow' ? 'tomorrow' : 'on ' + dayLabel(date));
-  $('coastLead').textContent = lead ? (lead.d.win.out || lead.d.win.best.rating < 2 ? 'Nowhere is worth it. Pick another day above.' : lead.d.win.best.rating < 4 ? `Nowhere looks good. ${lead.b.spot.name} is the least bad, ${span(lead.d.win.best)}.` : `Best pick is ${lead.b.spot.name}, ${span(lead.d.win.best)}.`) : 'Too close to dark for today. Pick another day above.';
-  $('coast').innerHTML = rows.map(({ b, d }) => `<li><button data-beach="${b.spot.id}" aria-current="${b.spot.id === state.beach}"><span class="chip t${tier(d.win.best.rating)}">${d.win.best.rating.toFixed(1)}</span><span class="cn"><b>${b.spot.name}</b> ${b.spot.place === b.spot.name ? '' : b.spot.place}${b.spot.learn ? '<em>Good for learners</em>' : ''}</span><span class="cw">${metres(d.win.best.hs.reduce((s, h) => s + h.face, 0) / d.win.best.hs.length)}<small>${span(d.win.best)}</small></span></button></li>`).join('');
+let showOld = false;
+function hourRows() {
+  const day = today(), isT = day.date === state.now.date, max = Math.max(1.5, ...day.light.map(h => h.face)), w = day.win;
+  const rows = day.light.filter(h => !isT || showOld || h.hour >= state.now.hour || h.hour === state.hour);
+  $('hoursTitle').textContent = 'Hour by hour, ' + (dayLabel(day.date) === 'Today' ? 'today' : dayLabel(day.date) === 'Tomorrow' ? 'tomorrow' : dayLabel(day.date));
+  $('earlier').hidden = !isT || rows.length === day.light.length && !showOld; $('earlier').textContent = showOld ? 'Hide earlier hours' : 'Show earlier hours';
+  $('hours').innerHTML = rows.map(h => {
+    const on = h.hour === state.hour, tag = w && !w.flat && !w.out ? (w.best.hs[0] === h ? 'Best' : w.worst.hs[0] === h ? 'Worst' : '') : '';
+    return `<div class="${on ? 'sel' : ''}${isT && h.hour < state.now.hour ? ' old' : ''}"><button class="hrow" data-row="${h.hour}" aria-expanded="${on}"><span class="h">${tag ? `<span class="tagline">${tag}</span>` : ''}${clock(h.hour)}</span>${pill(h.rating)}<span class="w">${metres(h.face)}<i style="width:${Math.max(4, h.face / max * 100).toFixed(0)}%"></i></span><span class="v">${arrow(h, 18)}${Math.round(h.wind)}</span><span class="d">${num(h.air) ? Math.round(h.air) + '°' : '–'}</span></button>${on ? `<div class="xtra"><span>Water<b>${num(h.sst) ? Math.round(h.sst) + '°' : '–'}</b></span><span>Gusts<b>${Math.round(h.gust)} km/h</b></span><span>Wave gap<b>${Math.round(h.period)} sec</b></span><span>UV<b>${num(h.uv) ? Math.round(h.uv) : '–'}</b></span></div>` : ''}</div>`;
+  }).join('');
+}
+function beaches(date) {
+  const rows = state.built.map(b => ({ b, d: b.days.find(x => x.date === date) })).filter(r => r.d && r.d.win), L = dayLabel(date), low = L === 'Today' ? 'today' : L === 'Tomorrow' ? 'tomorrow' : 'on ' + L;
+  const top = rows.length ? rows.reduce((a, r) => r.d.win.best.rating > a.d.win.best.rating ? r : a) : null, bw = top && top.d.win;
+  $('coastTitle').textContent = 'Best beach ' + low;
+  $('lead').innerHTML = !top ? '<p class="soft">Too close to dark. Pick another day above.</p>' : bw.out || bw.best.rating < 2 ? `<div class="lead">${pill(bw.best.rating)}<span><b>Nowhere is worth it</b>Pick another day above</span></div>` : `<button class="lead" data-beach="${top.b.spot.id}">${pill(bw.best.rating)}<span><b>${top.b.spot.name}</b>${shortSpan(bw.best)}, ${shortWhy(bw.best).toLowerCase()}</span></button>`;
+  $('coast').innerHTML = rows.map(({ b, d }) => { const q = d.win, face = q.best.hs.reduce((s, h) => s + h.face, 0) / q.best.hs.length; return `<li><button data-beach="${b.spot.id}" aria-current="${b.spot.id === state.beach}">${pill(q.best.rating)}<span><b>${b.spot.name}</b>${b.spot.learn ? 'Good for learners' : b.spot.place}</span><span class="x"><b>${metres(face)}</b>${q.out ? 'Stay out' : shortSpan(q.best)}</span></button></li>`; }).join('');
   let best = null, big = null;
-  for (const b of state.built) for (const d of b.days) if (d.win) {
-    if (!best || d.win.best.rating > best.v) best = { v: d.win.best.rating, b, d };
-    if (!big || d.win.big.face > big.v) big = { v: d.win.big.face, b, d };
-  }
-  const go = (o, t, s) => `<button data-beach="${o.b.spot.id}" data-date="${o.d.date}"><h3>${t}</h3><span>${s}</span></button>`;
-  $('week').innerHTML = best ? go(best, 'Best session this week', `${best.b.spot.name}, ${dayLabel(best.d.date).toLowerCase() === 'today' ? 'today' : dayLabel(best.d.date)}, ${span(best.d.win.best)}. Rated ${best.v.toFixed(1)}.`) + go(big, 'Biggest waves this week', `${big.b.spot.name}, ${dayLabel(big.d.date)}, around ${clock(big.d.win.big.hour)}. ${metres(big.v)}, ${sizeWord(big.v).toLowerCase()}.`) : '';
+  for (const b of state.built) for (const d of b.days) if (d.win) { if (!best || d.win.best.rating > best.v) best = { v: d.win.best.rating, b, d }; if (!big || d.win.big.face > big.v) big = { v: d.win.big.face, b, d }; }
+  const go = (o, t, v, s) => `<button class="pick full row" data-beach="${o.b.spot.id}" data-date="${o.d.date}"><h2>${t}</h2><span class="t">${v}</span><span class="n">${o.b.spot.name}, ${s}</span></button>`;
+  $('week').innerHTML = best ? go(best, 'Best session', pill(best.v), `${dayLabel(best.d.date)} ${shortSpan(best.d.win.best)}`) + go(big, 'Biggest waves', metres(big.v), `${dayLabel(big.d.date)} ${clock(big.d.win.big.hour)}`) : '';
 }
+function setHour(h) { if (h === state.hour) return; state.hour = h; renderHour(); }
+
+/* ---------- tabs ---------- */
+const TABS = ['surf', 'hours', 'beaches', 'wild', 'more'];
+function tab() {
+  const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'surf';
+  for (const s of document.querySelectorAll('[data-tab]')) s.hidden = s.dataset.tab !== t;
+  for (const a of $('tabs').children) a.getAttribute('href') === '#' + t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  window.scrollTo(0, 0); if (state.built) { dayBars(); tideChart(); }
+}
+
 /* ---------- your own wave size fix, kept on this phone ---------- */
 function tuneBox() {
   const { spot } = cur(), v = state.tune[spot.id] || 1, pc = Math.round((v - 1) * 100), show = state.date === state.now.date;
@@ -286,11 +275,9 @@ async function alertsOff() {
   $('alertOff').disabled = false; alertBox();
 }
 
-function setHour(h) { if (h === state.hour) return; state.hour = h; drawChart(); renderHour(); }
-
 function fail() {
   if (state.data) { state.saved = true; render(); return; }
-  $('app').hidden = true; $('msg').hidden = false;
+  for (const id of ['app', 'days', 'tabs']) $(id).hidden = true; $('msg').hidden = false;
   $('msgText').textContent = window.self !== window.top ? 'This preview can’t reach the forecast. Open the app from its own web address to see live numbers.' : 'The forecast didn’t load. Check your internet and try again.';
   $('retry').hidden = false;
 }
@@ -312,14 +299,16 @@ function start() {
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.rider) { state.rider = b.dataset.rider; store.set('rider', state.rider); render(); return; }
-    if (b.dataset.beach) { state.beach = b.dataset.beach; store.set('beach', state.beach); if (b.dataset.date) state.date = b.dataset.date; state.hour = null; render(); window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+    if (b.dataset.beach) { state.beach = b.dataset.beach; store.set('beach', state.beach); if (b.dataset.date) state.date = b.dataset.date; state.hour = null; render(); if (location.hash && location.hash !== '#surf') location.hash = 'surf'; else window.scrollTo(0, 0); return; }
     if (b.dataset.date) { state.date = b.dataset.date; state.hour = null; render(); const c = $('days').querySelector('[aria-pressed=true]'); if (c) { c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } return; }
-    if (b.dataset.hour) { setHour(+b.dataset.hour); return; }
+    if (b.id === 'earlier') { showOld = !showOld; hourRows(); return; }
+    if (b.dataset.row) { const y = b.getBoundingClientRect().top; setHour(+b.dataset.row); const nb = document.querySelector(`[data-row="${b.dataset.row}"]`); window.scrollBy(0, nb.getBoundingClientRect().top - y); nb.focus({ preventScroll: true }); return; }
+    if (b.dataset.hour) { setHour(+b.dataset.hour); window.scrollTo(0, 0); return; }
     if (b.id === 'tuneOk') { say('Good to know. Nothing changed.'); return; }
     if (b.id === 'tuneReset') { setTune(0); return; }
     if (b.dataset.tune) { setTune(+b.dataset.tune); say(`Changed. Tap again if it’s still ${+b.dataset.tune < 0 ? 'smaller' : 'bigger'}.`); return; }
   });
-  const el = $('chart'); let drag = false;
+  const el = $('line'); let drag = false;
   const pick = e => { const r = el.getBoundingClientRect(), L = today().light; setHour(L[clamp(Math.floor((e.clientX - r.left) / r.width * L.length), 0, L.length - 1)].hour); };
   el.addEventListener('pointerdown', e => { drag = true; pick(e); });
   el.addEventListener('pointermove', e => { if (drag) pick(e); });
@@ -331,8 +320,9 @@ function start() {
   if (state.alerts) $('min').value = state.alerts.min;
   $('min').addEventListener('change', alertBox); $('alertOn').addEventListener('click', alertsOn); $('alertOff').addEventListener('click', alertsOff);
   $('share').addEventListener('click', share);
+  addEventListener('hashchange', tab); tab();
   $('refresh').addEventListener('click', () => load(true)); $('retry').addEventListener('click', () => load(true));
-  let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; if (state.built) drawChart(); } });
+  let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; if (state.built) { dayBars(); tideChart(); } } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(false); });
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.self === window.top) navigator.serviceWorker.register('./sw.js').catch(() => { });
   load(false);

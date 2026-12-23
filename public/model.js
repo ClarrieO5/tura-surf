@@ -6,7 +6,7 @@
            Estimated from Beachsafe's beach descriptions. Change these to tune a beach. */
 const SPOTS = [
   { id: 'camel', name: 'Camel Rock', place: 'Bermagui', lat: -36.380, lon: 150.070, sea: [-36.375, 150.208], face: 100, open: [.30, .75, .88, .88, .65, .20, .05, .08], patrol: 1, hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/bermagui/haywards' },
-  { id: 'cuttagee', name: 'Cuttagee', place: 'south of Bermagui', lat: -36.490, lon: 150.055, sea: [-36.458, 150.208], face: 85, open: [.35, .80, .85, .75, .50, .15, .05, .10], river: 'Cuttagee Lake', hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/cuttagee/cuttagee' },
+  { id: 'cuttagee', name: 'Cuttagee', place: 'Near Bermagui', lat: -36.490, lon: 150.055, sea: [-36.458, 150.208], face: 85, open: [.35, .80, .85, .75, .50, .15, .05, .10], river: 'Cuttagee Lake', hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/cuttagee/cuttagee' },
   { id: 'tathra', name: 'Tathra', place: 'Tathra', lat: -36.725, lon: 149.980, sea: [-36.708, 150.042], face: 85, open: [.35, .80, .85, .75, .45, .15, .05, .10], river: 'the Bega River', patrol: 1, hazard: 6, learn: 1, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/tathra/tathra' },
   { id: 'ntura', name: 'North Tura', place: 'Tura Beach', lat: -36.850, lon: 149.940, sea: [-36.875, 150.125], face: 88, open: [.35, .80, .88, .80, .55, .18, .05, .10], url: 'https://www.beachsafe.org.au/beach/nsw/bega-valley/bournda/north-tura' },
   { id: 'tura', name: 'Tura Beach', place: 'Tura Beach', lat: -36.870, lon: 149.930, sea: [-36.875, 150.125], face: 115, open: [.25, .60, .85, .88, .65, .22, .05, .06], hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/tura-beach/tura-short-point' },
@@ -76,9 +76,14 @@ const compass = d => ['north', 'north-east', 'east', 'south-east', 'south', 'sou
 const metres = m => m.toFixed(1) + ' m';
 const clock = h => { h = ((h % 24) + 24) % 24; return h === 0 ? 'midnight' : h === 12 ? 'noon' : (h % 12) + (h < 12 ? ' am' : ' pm'); };
 const clockMin = f => { let m = Math.round(f * 60 / 10) * 10; const h = Math.floor(m / 60) % 24; m %= 60; return (h % 12 || 12) + '.' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+const shortSpan = w => { const a = clock(w.from), b = clock(w.to), m = /^(\d+) ([ap]m)$/; const x = a.match(m), y = b.match(m); return x && y && x[2] === y[2] ? `${x[1]}–${b}` : `${a}–${b}`; };
 const span = w => clock(w.from) + ' to ' + clock(w.to);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const wetsuit = t => t >= 22 ? 'Boardies are fine' : t >= 19 ? 'Springsuit or thin wettie' : t >= 16 ? '3/2 mm steamer' : '4/3 mm steamer';
+const suit = t => t >= 22 ? 'Boardies' : t >= 19 ? 'Springsuit' : t >= 16 ? 'Steamer' : 'Thick steamer';
+const uvWord = u => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
+const gapWord = p => p < 7 ? 'Short, weak' : p < 10 ? 'Medium' : 'Long, strong';
+const windWord = k => k === 'offshore' ? 'Off the land' : k === 'onshore' ? 'Off the sea' : 'Side-on';
 const tier = r => r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : r < 8 ? 4 : 5;
 
 /* ---------- turn the forecast into days ---------- */
@@ -176,6 +181,13 @@ function why(w, rider, bad) {
   return `${size} waves. ${windy}`;
 }
 
+/* the same in a few words, for the screen */
+function shortWhy(w) {
+  const bad = w.hs.find(h => h.danger); if (bad) return bad.danger;
+  const avg = k => w.hs.reduce((s, h) => s + h[k], 0) / w.hs.length, q = avg('windScore');
+  return `${sizeWord(avg('face'))}, ${avg('wind') <= 7 ? 'hardly any wind' : q > .75 ? 'clean' : q > .45 ? 'a bit bumpy' : 'choppy'}`;
+}
+
 /* ---------- sharks and whales ---------- */
 function shark(spot, h, day, month) {
   const reasons = []; let n = 2;
@@ -227,4 +239,4 @@ function buildAll(data, rider, now, tune = {}) {
     return { spot: s, days };
   });
 }
-export { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll };
+export { shortSpan, suit, uvWord, gapWord, windWord, shortWhy, SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll };
