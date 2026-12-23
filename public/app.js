@@ -173,7 +173,7 @@ function renderHour() {
   const isNow = day.date === state.now.date && h.hour === state.now.hour, at = isNow ? 'now' : 'at ' + clock(h.hour);
   const m = mood(h, day), sky = skyTop(m); document.documentElement.style.setProperty('--sky', sky); $('theme').content = sky;
   if (sea3d) {
-    sea3d.set({ mood: m, face: Math.max(.12, h.face), chop: clamp(1 - h.windScore, 0, .9), day: clamp((h.hour + .5 - day.rise) / (day.set - day.rise), 0, 1), rain: h.rain >= .2 });
+    sea3d.set({ mood: m, face: Math.max(.12, h.face), period: h.period, wind: h.wind, off: h.off, code: h.code, day: clamp((h.hour + .5 - day.rise) / (day.set - day.rise), 0, 1), rain: h.rain });
     $('gl').setAttribute('aria-label', `3D view to scale: a ${metres(h.face)} wave next to a 1.7 metre person`); $('scene').innerHTML = ''; roll();
   } else $('scene').innerHTML = scene(h, day);
   $('at').textContent = isNow ? 'Right now' : `${dayLabel(day.date) === 'Today' ? 'Today' : `${o.name.slice(0, 3)} ${o.d} ${MONTHS[o.m].slice(0, 3)}`}, ${clock(h.hour)}`;

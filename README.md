@@ -6,7 +6,7 @@ Best and worst surf times, waves, temperatures, sharks and whales for nine beach
   - `model.js`: beaches, ratings, shark and whale chances. Tune a beach here.
   - `app.js` and `app.css`: the screens and the dark theme
   - `greet.js`: the hellos and welcome messages. Add your own lines here. Names stay on the phone.
-  - `scene3d.js`: the 3D wave, drawn to scale from the forecast. Phones without 3D get a flat drawing.
+  - `scene3d.js`: the 3D waves. Forecast height, wave gap, wind, rain, cloud and storms set how they look and move. Phones without 3D get a flat drawing.
   - `surfer.bin`: the surfer model that `scene3d.js` loads
 - `netlify/functions/`
   - `forecast.mjs`: one shared copy of the forecast, refreshed about every 30 minutes
