@@ -224,6 +224,7 @@ function shortWhy(w) {
 const WAVES = {
   flat: ['Barely a ripple', 'Tiny waves lapping at the sand.', 'flat, a lake'],
   chop: ['Wind chop', 'Messy little peaks breaking all over the place.', 'blown out, slop'],
+  storm: ['Big messy surf', 'Rough, windblown waves breaking far out and all over the place.', 'victory at sea, a washing machine', 'Stay out of this one.'],
   surge: ['Surging waves', 'They slide up the sand without really breaking, then suck back out.', 'surges', 'They can knock you off your feet.'],
   lap: ['Little shore rollers', 'Small waves folding over gently at the edge.', 'ankle slappers'],
   shore: ['Shore dumpers', 'Crashing straight onto the sand.', 'shore break, shorey', 'Don’t bodysurf these. They can hurt your neck.'],
@@ -237,7 +238,7 @@ function breaking(h) {
   const H = h.face, T = h.period || 7, p = num(h.tidePos) ? h.tidePos : .5, off = num(h.off) ? h.off : 0;
   const hol = clamp(.42 + .36 * (clamp((T - 6) / 6, 0, 1) * 2 - 1) + .55 * off * clamp((h.wind - 3) / 18, 0, 1) + .36 * (.5 - p), 0, 1);   // 1 = hollow and hard, 0 = crumbles
   const deep = H / .78, edge = .35 + p, onSand = deep <= edge, out = onSand ? deep / .08 : edge / .08 + (deep - edge) / .022;   // roughly how many metres out it breaks
-  const kind = H < .2 ? 'flat' : h.windScore < .45 && (T < 8 || off < -.3) ? 'chop' : onSand ? (T >= 9 && H < .5 ? 'surge' : H >= .55 || (hol >= .5 && H >= .4) ? 'shore' : 'lap')
+  const kind = H < .2 ? 'flat' : h.windScore < .45 && (T < 8 || off < -.3) ? (H >= 1.6 ? 'storm' : 'chop') : onSand ? (T >= 9 && H < .5 ? 'surge' : H >= .55 || (hol >= .5 && H >= .4) ? 'shore' : 'lap')
     : H >= 1.9 ? 'big' : hol >= .6 ? (off > .3 && h.wind >= 8 && H >= .9 ? 'barrel' : 'dump') : hol < .36 ? 'crumble' : 'roll';
   const [name, does, aka, care = ''] = WAVES[kind];
   return { kind, hol, name, does, aka, care, pos: clamp(out / 125, 0, 1), where: kind === 'flat' || onSand ? 'right on the shore' : out < 35 ? 'close to shore' : out < 80 ? 'a fair way out' : 'far out' };

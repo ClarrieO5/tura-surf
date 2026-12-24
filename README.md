@@ -3,7 +3,7 @@
 Best and worst surf times, waves, temperatures, sharks and whales for any beach in Australia. It started out as Tura Surf, for Tura Beach, NSW.
 
 - `public/`: the app. No build step.
-  - `model.js`: ratings, shark and whale chances, crocs and stingers, and which warnings matter where
+  - `model.js`: ratings, shark and whale chances, crocs and stingers, and which warnings matter where. `breaking()` guesses the wave type (dumpers, rollers, barrels) from size, wave gap, wind and tide
   - `beaches.js`: 140 well-known surf beaches. Don't edit it by hand: change `tools/beaches.mjs`, then run `node tools/beaches.mjs`. The nine Sapphire Coast beaches are at the top of `model.js`.
   - `find.js`: the beach picker and its search
   - `coast.js` and `coast.bin`: works out a searched beach from a map of the coast: where the sand is, which way it faces, what shelters it and where the open sea is
