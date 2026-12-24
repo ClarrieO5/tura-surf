@@ -167,12 +167,11 @@ function gull() { const m = new Mesh(), w = hex('#F7FBFA'), g = hex('#B9CBD1'), 
 
 /* ---------- looks ---------- */
 const LOOK = {
-  clear: { top: '#05202B', mid: '#0C6480', hor: '#9BE8E2', sunC: '#FFF0C8', glow: .85, deep: '#02303F', aqua: '#1FC7BE', cloud: .12, light: 1.02 },
-  low: { top: '#0C1428', mid: '#7C3A63', hor: '#FFA06E', sunC: '#FFB070', glow: 1.15, deep: '#0A2136', aqua: '#2FA9AE', cloud: .42, light: .92 },
-  cloud: { top: '#07202A', mid: '#3A6B78', hor: '#BBD8D6', sunC: '#EAF4EE', glow: .42, deep: '#06323F', aqua: '#34AFA9', cloud: .8, light: .95 },
-  rain: { top: '#08181E', mid: '#29434D', hor: '#7F9A9F', sunC: '#CFE0E2', glow: .16, deep: '#07252F', aqua: '#2C7F82', cloud: 1, light: .74 }
+  clear: { top: '#12504F', mid: '#3C9088', hor: '#F2E0B2', sunC: '#FFE6B0', glow: .85, deep: '#073F40', aqua: '#2DB8A4', cloud: .12, light: 1.02 },
+  low: { top: '#4A2228', mid: '#C2583A', hor: '#F9C173', sunC: '#FFBE74', glow: 1.1, deep: '#143633', aqua: '#3E9C8B', cloud: .38, light: .94 },
+  cloud: { top: '#1E4744', mid: '#5C857B', hor: '#D9DABB', sunC: '#F2EBD0', glow: .42, deep: '#0B3F3D', aqua: '#3FA595', cloud: .8, light: .95 },
+  rain: { top: '#15302E', mid: '#3A5650', hor: '#93A291', sunC: '#D9DDC8', glow: .16, deep: '#0A2F2D', aqua: '#357F74', cloud: 1, light: .76 }
 };
-export const skyTop = m => LOOK[m].top;
 
 // Turns an hour of forecast into how the sea behaves.
 // face m, period s, wind km/h, off 1 = off the land to -1 = off the sea, rain mm, code = weather code

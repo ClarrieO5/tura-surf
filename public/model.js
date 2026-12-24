@@ -93,7 +93,7 @@ function rate(h, rider, tidePos) {
 }
 
 /* ---------- words ---------- */
-const word = r => r < 2 ? 'Not worth it' : r < 4 ? 'Poor' : r < 6 ? 'Okay' : r < 8 ? 'Good' : 'Cracking';
+const word = r => r < 2 ? 'Skip it' : r < 4 ? 'Scrappy' : r < 6 ? 'Rideable' : r < 8 ? 'Fun' : 'Cracking';
 const sizeWord = m => m < .2 ? 'Flat' : m < .35 ? 'Ankle high' : m < .55 ? 'Knee high' : m < .8 ? 'Thigh high' : m < 1.05 ? 'Waist high' : m < 1.35 ? 'Chest high' : m < 1.6 ? 'Shoulder high' : m < 1.9 ? 'Head high' : m < 2.6 ? 'Overhead' : m < 3.4 ? 'Well overhead' : 'Double overhead';
 const compass = d => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
 const metres = m => m.toFixed(1) + ' m';

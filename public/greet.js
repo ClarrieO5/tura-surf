@@ -8,7 +8,7 @@ const HELLO = {
 };
 /* {b} beach, {t} best time, {r} rating, {d} next good day, {dr} its rating */
 const LINES = {
-  first: ['Welcome to SurfNod. Tap a day to see its surf, slide along the bars to change the time, and tap the beach name to go somewhere else.'],
+  first: ['Welcome to SurfNod. Tap a day to see its surf, slide along the little boards to change the time, and tap the beach name to go somewhere else.'],
   danger: ['It’s rough at {b} today. Stay dry and stay off the rocks.', 'Not a day for the water at {b}.', 'The ocean’s in a mood today. Leave it be.', 'Too wild at {b} today. Watch it from the car park.', 'Best spot today is the couch.'],
   warn: ['BOM has a surf warning out. Read it before you go anywhere near the water.', 'There’s a BOM surf warning today. Check that first.', 'Heads up, BOM has a surf warning out for {s}.'],
   croc: ['Crocs can be in the water at {b}. Only get in where the signs say it’s safe.', 'It’s croc country at {b}. Look, don’t paddle, unless it’s a marked safe spot.', 'Check the croc signs at {b} before anything else.'],
