@@ -33,7 +33,7 @@ export function greet(o, rnd = Math.random) {
   const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => ({ n: o.name, s: o.st || 'this state', b: o.beach, t: o.span, r: o.rating, d: o.next && o.next.day, dr: o.next && o.next.rating })[k]);
   // no name given: drop it neatly
   const hi = o.name ? fill(hello) : hello.replace(/,? \{n\}/, '');
-  return { hi, line: fill(line + extra), used: [hello, line, extra.trim()] };
+  return { hi, line: fill(line + extra).replace(/([.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()), used: [hello, line, extra.trim()] };
 }
 export const count = Object.values(HELLO).flat().length * Object.values(LINES).flat().length;
 export { HELLO, LINES };

@@ -176,12 +176,12 @@ export const skyTop = m => LOOK[m].top;
 
 // Turns an hour of forecast into how the sea behaves.
 // face m, period s, wind km/h, off 1 = off the land to -1 = off the sea, rain mm, code = weather code
-export function seaState({ face, period = 9, wind = 8, off = .6, rain: mm = 0, code = 0 }) {
+export function seaState({ face, period = 9, wind = 8, off = .6, rain: mm = 0, code = 0, hol }) {
   const cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tb = .45 + 1.1 * Math.sqrt(Math.max(face, .25)), wet = code >= 51 || mm >= .2;
   return {
     tb,                                                                    // seconds to break: big waves fall slower
     T: Math.max(period, 1.6 * tb + 3.3),                                   // seconds between waves
-    hol: cl(.42 + .36 * (cl((period - 6) / 6) * 2 - 1) + .55 * off * cl((wind - 3) / 18)),   // 1 = hollow and clean, 0 = crumbles
+    hol: hol !== undefined ? cl(hol) : cl(.42 + .36 * (cl((period - 6) / 6) * 2 - 1) + .55 * off * cl((wind - 3) / 18)),   // 1 = hollow and clean, 0 = crumbles
     blow: cl(off * wind / 40, -1), chop: cl((wind - 7) / 33) * (.75 - .25 * off),
     cloud: wet ? 1 : code >= 45 ? .6 : [.04, .16, .42, .85][code] ?? .3, fog: code === 45 || code === 48 ? 1 : wet ? .06 + .10 * cl(mm / 6) : 0,
     rain: mm >= .2 ? cl(.12 + Math.sqrt(mm / 8)) : 0, storm: code >= 95 ? 1 : 0

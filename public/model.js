@@ -142,7 +142,8 @@ function buildSpot(spot, sea, wx, rider, tune = 1) {
     });
     const lv = all.map(h => h.tide).filter(num), lo = Math.min(...lv), hi = Math.max(...lv);
     all.forEach((h, i) => { h.storm = [i - 1, i, i + 1].some(k => all[k] && all[k].code >= 95); });
-    for (const h of all) if (h.ok) Object.assign(h, (({ r, danger }) => ({ rating: r, danger }))(rate(h, rider, hi > lo ? (h.tide - lo) / (hi - lo) : NaN)));
+    for (const h of all) h.tidePos = hi > lo && num(h.tide) ? (h.tide - lo) / (hi - lo) : NaN;
+    for (const h of all) if (h.ok) Object.assign(h, (({ r, danger }) => ({ rating: r, danger }))(rate(h, rider, h.tidePos)));
     const light = all.filter(h => h.ok && h.hour >= Math.floor(rise) && h.hour <= Math.floor(set));
     if (light.length < 6) continue;
     days.push({ date, rise, set, all, light, tides: tideTurns(all) });
@@ -186,7 +187,12 @@ function windows(day, fromHour) {
     const hs = core.slice(a, b);
     return { from: hs[0].hour, to: hs[hs.length - 1].hour + 1, rating: Math.round(mean(hs) * 10) / 10, hs };
   };
-  const best = pick(1), worst = pick(-1, best.hs), big = core.reduce((a, h) => h.face > a.face ? h : a);
+  let best = pick(1), worst = pick(-1, best.hs);
+  if (fromHour) {   // part way through the day's best window: stay with it while what is left is still about the best going
+    const day0 = windows(day, 0), b = day0 && !day0.out && day0.best, left = b ? b.hs.filter(h => h.hour >= fromHour) : [];
+    if (left.length && left.length < b.hs.length && !left.some(h => h.danger) && mean(left) >= best.rating - .3) { const w = pick(-1, b.hs); if (!w || b.rating >= w.rating) { best = b; worst = w; } }
+  }
+  const big = core.reduce((a, h) => h.face > a.face ? h : a);
   const rs = core.map(h => h.rating), flat = !worst || Math.max(...rs) - Math.min(...rs) < 0.8, out = best.hs.some(h => h.danger);   // no safe two-hour run
   if (out) best.rating = Math.min(...best.hs.map(h => h.rating));
   return { best, worst, big, flat, out };
@@ -209,6 +215,32 @@ function shortWhy(w) {
   const bad = w.hs.find(h => h.danger); if (bad) return bad.danger;
   const avg = k => w.hs.reduce((s, h) => s + h[k], 0) / w.hs.length, q = avg('windScore');
   return `${sizeWord(avg('face'))}, ${avg('wind') <= 7 ? 'hardly any wind' : q > .75 ? 'clean' : q > .45 ? 'a bit bumpy' : 'choppy'}`;
+}
+
+/* ---------- what the waves are doing ----------
+   A guess from wave size, the gap between waves, wind and tide. It can't see the sandbanks. The sea floor is taken as a steepish
+   beach face with a flat shelf in front of it, so big waves and low tides break further out, and small ones at high tide on the sand.
+   Low tide and long gaps make waves dump; wind off the sea makes them crumble (Surf Life Saving, healthdirect). */
+const WAVES = {
+  flat: ['Barely a ripple', 'Tiny waves lapping at the sand.', 'flat, a lake'],
+  chop: ['Wind chop', 'Messy little peaks breaking all over the place.', 'blown out, slop'],
+  surge: ['Surging waves', 'They slide up the sand without really breaking, then suck back out.', 'surges', 'They can knock you off your feet.'],
+  lap: ['Little shore rollers', 'Small waves folding over gently at the edge.', 'ankle slappers'],
+  shore: ['Shore dumpers', 'Crashing straight onto the sand.', 'shore break, shorey', 'Don’t bodysurf these. They can hurt your neck.'],
+  crumble: ['Crumblers', 'Soft waves that crumble from the top and roll in slowly.', 'mush, spilling waves'],
+  roll: ['Rollers', 'Steady waves that fold over and roll in to the beach.', 'spilling waves'],
+  dump: ['Dumpers', 'Breaking hard and all at once onto shallow sandbanks.', 'closeouts, plunging waves', 'Don’t bodysurf these. They can hurt your neck.'],
+  barrel: ['Barrels', 'Hollow waves that curl right over and throw out in front.', 'tubes, kegs', 'They break hard in shallow water.'],
+  big: ['Big sets out the back', 'Crashing far out, then long lines of white water rolling in.', 'bombs, clean-up sets', 'Strong ones. Not a day for beginners.']
+};
+function breaking(h) {
+  const H = h.face, T = h.period || 7, p = num(h.tidePos) ? h.tidePos : .5, off = num(h.off) ? h.off : 0;
+  const hol = clamp(.42 + .36 * (clamp((T - 6) / 6, 0, 1) * 2 - 1) + .55 * off * clamp((h.wind - 3) / 18, 0, 1) + .36 * (.5 - p), 0, 1);   // 1 = hollow and hard, 0 = crumbles
+  const deep = H / .78, edge = .35 + p, onSand = deep <= edge, out = onSand ? deep / .08 : edge / .08 + (deep - edge) / .022;   // roughly how many metres out it breaks
+  const kind = H < .2 ? 'flat' : h.windScore < .45 && (T < 8 || off < -.3) ? 'chop' : onSand ? (T >= 9 && H < .5 ? 'surge' : H >= .55 || (hol >= .5 && H >= .4) ? 'shore' : 'lap')
+    : H >= 1.9 ? 'big' : hol >= .6 ? (off > .3 && h.wind >= 8 && H >= .9 ? 'barrel' : 'dump') : hol < .36 ? 'crumble' : 'roll';
+  const [name, does, aka, care = ''] = WAVES[kind];
+  return { kind, hol, name, does, aka, care, pos: clamp(out / 125, 0, 1), where: kind === 'flat' || onSand ? 'right on the shore' : out < 35 ? 'close to shore' : out < 80 ? 'a fair way out' : 'far out' };
 }
 
 /* ---------- sharks and whales ---------- */
@@ -323,4 +355,4 @@ function buildAll(data, rider, tune = {}, clockIn = nowIn) {
     return { spot: s, days };
   });
 }
-export { shortSpan, suit, uvWord, gapWord, windWord, shortWhy, KNOWN, STATES, known, near, apart, dress, cleanSpot, pickedId, readId, label, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, nowIn, dayOf, why, shark, sharkInfo, whale, tropics, affects, brief, getJSON, openMeteo, goodData, spotQuery, readQuery, buildAll };
+export { breaking, WAVES, shortSpan, suit, uvWord, gapWord, windWord, shortWhy, KNOWN, STATES, known, near, apart, dress, cleanSpot, pickedId, readId, label, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, nowIn, dayOf, why, shark, sharkInfo, whale, tropics, affects, brief, getJSON, openMeteo, goodData, spotQuery, readQuery, buildAll };
