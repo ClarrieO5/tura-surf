@@ -108,6 +108,6 @@ export function wavePic(b, face, weather) {
     else if (k === 'roll' && x - 2.1 * s > 74) out.push(bore(76, 21));
     if (x - 1.5 * s > 84 && k !== 'big' && !(k === 'roll' && x - 2.1 * s > 74)) out.push(DRAW[k](x, s), wash(66)); else out.push(DRAW[k](x, s));
   }
-  const m = k === 'storm' && (weather === 'clear' || !weather) ? 'cloud' : weather || 'clear', bg = sky(m, k === 'flat' || onSand ? 246 : x > 190 ? 74 : 262), floor = k === 'chop' || k === 'storm' ? '' : weed(302, 121, 1) + weed(114, 117, .7) + fish(onSand ? 214 : cap(x + 1.7 * s, 170, 248), k === 'big' ? 100 : 106) + fish(onSand ? 236 : cap(x + 1.7 * s, 170, 248) + 22, k === 'big' ? 104 : 111, .72);
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bg}${sea}${top}${out.join('').replace(/@glow/g, glow)}${sand}${floor}${over}</svg>`;
+  const m = k === 'storm' && (weather === 'clear' || !weather) ? 'cloud' : weather || 'clear', bg = sky(m, k === 'flat' || onSand ? 246 : x > 190 ? 74 : 262), plants = k === 'chop' || k === 'storm' ? '' : weed(302, 121, 1) + weed(114, 117, .7), floor = k === 'chop' || k === 'storm' ? '' : fish(onSand ? 214 : cap(x + 1.7 * s, 170, 248), k === 'big' ? 100 : 106) + fish(onSand ? 236 : cap(x + 1.7 * s, 170, 248) + 22, k === 'big' ? 104 : 111, .72);
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bg}${sea}${top}<g class="swl">${out.join('').replace(/@glow/g, glow)}</g>${sand}${plants}<g class="swim">${floor}</g>${over}</svg>`;
 }

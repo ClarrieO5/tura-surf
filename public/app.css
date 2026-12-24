@@ -9,11 +9,12 @@
   /* one scale everywhere: red is bad, sea green is great. A number or a word always sits with it. */
   --r1:#B4331F;--r2:#EF8A45;--r3:#F4C24C;--r4:#93CE7C;--r5:#66D6C3;
   --sign:Knewave,Barlow,sans-serif;--read:Barlow,system-ui,sans-serif;
+  --shorebreak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 62' preserveAspectRatio='none'%3E%3Cpath fill='%23F2B632' d='M0 16C50 16 80 34 140 30C200 26 220 2 284 4C340 6 360 20 400 18V62H0Z'/%3E%3Cpath fill='%23E2703A' d='M0 25C50 25 80 43 140 39C200 35 220 11 284 13C340 15 360 29 400 27V62H0Z'/%3E%3Cpath fill='%23F8E9CA' d='M0 34C50 34 80 52 140 48C200 44 220 20 284 22C340 24 360 38 400 36V62H0Z'/%3E%3Cpath fill='%230B2723' d='M0 39C50 39 80 57 140 53C200 49 220 25 284 27C340 29 360 43 400 41V63H0Z'/%3E%3C/svg%3E");
   --timber:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 90' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%2355351F' stroke-width='1.600' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0 14C90 9 150 20 240 15S360 10 400 14M0 33C60 30 120 40 178 38C214 37 236 26 262 27C292 28 300 40 330 40S380 34 400 35M0 60C80 66 130 52 210 57S330 66 400 58M0 77C120 72 260 82 400 75'/%3E%3Cpath d='M236 33c12-3 34-3 46 1c-12 5-34 5-46-1z'/%3E%3C/g%3E%3C/svg%3E");
   --swell:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 74' preserveAspectRatio='none'%3E%3Cpath fill='%23F2B632' d='M0 22C60 22 88 0 140 4C196 8 214 40 276 38C326 36 352 14 400 12V74H0Z'/%3E%3Cpath fill='%23E2703A' d='M0 32C60 32 88 10 140 14C196 18 214 50 276 48C326 46 352 24 400 22V74H0Z'/%3E%3Cpath fill='%23F8E9CA' d='M0 42C60 42 88 20 140 24C196 28 214 60 276 58C326 56 352 34 400 32V74H0Z'/%3E%3Cpath fill='%2312352F' d='M0 48C60 48 88 26 140 30C196 34 214 66 276 64C326 62 352 40 400 38V74H0Z'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}[hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:170px;background:var(--bg)}
-body{margin:0;color:var(--text);font:500 18px/1.4 var(--read);padding-bottom:calc(98px + env(safe-area-inset-bottom));background:var(--bg) url(grain.webp) 0 0/160px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:110px;background:var(--bg)}
+body{margin:0;color:var(--text);font:500 18px/1.4 var(--read);padding-bottom:calc(66px + env(safe-area-inset-bottom));background:var(--bg) url(grain.webp) 0 0/160px}
 h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}ul{list-style:none}
 button,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;text-align:left;border-radius:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--must);outline-offset:3px}
@@ -40,7 +41,8 @@ main,.bar,.days{max-width:640px;margin-inline:auto}
 .t1{--c:var(--r1);--on:var(--text)}.t2{--c:var(--r2)}.t3{--c:var(--r3)}.t4{--c:var(--r4)}.t5{--c:var(--r5)}
 
 /* top: the beach painted up, and the week as boards in a rack */
-.top{position:sticky;top:0;z-index:3;background:var(--deep);background:color-mix(in srgb,var(--deep) 99.5%,transparent);/* not quite solid: a solid bar over the 3D picture made Chrome cut its bottom off */padding-top:env(safe-area-inset-top)}
+.top{position:sticky;top:var(--tuck,0px);z-index:3;background:linear-gradient(var(--wood2) 3px,var(--wood) 0) 0 100%/100% 31px no-repeat,var(--deep);background:linear-gradient(var(--wood2) 3px,var(--wood) 0) 0 100%/100% 31px no-repeat,color-mix(in srgb,var(--deep) 99.5%,transparent);/* not quite solid: a solid bar over the 3D picture made Chrome cut its bottom off */padding-top:env(safe-area-inset-top)}
+body::before{content:"";position:fixed;z-index:4;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--deep)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px 16px}
 .beach{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,auto) auto;align-items:center;justify-content:start;align-content:center;gap:0 8px;min-height:52px}
 .yo{grid-column:1/-1;font-size:16px;font-weight:600;line-height:1.2;color:var(--must);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -53,7 +55,7 @@ main,.bar,.days{max-width:640px;margin-inline:auto}
 .rider button{min-height:42px;padding:0 11px;white-space:nowrap;font-size:16px;font-weight:600;color:var(--text)}
 .rider button[aria-pressed=true]{color:var(--ink);font-weight:700;background:var(--text)}
 .rider button:focus-visible{outline-offset:-5px}
-.days{display:grid;grid-auto-flow:column;grid-template-columns:minmax(max-content,1.12fr);grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;padding:6px 8px 0;background:linear-gradient(var(--wood2) 3px,var(--wood) 0) 0 100%/100% 31px no-repeat}
+.days{display:grid;grid-auto-flow:column;grid-template-columns:minmax(max-content,1.12fr);grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;padding:6px 8px 0}
 .days::-webkit-scrollbar{display:none}
 .days button{display:grid;grid-template-rows:62px 31px;justify-items:center;align-items:end;padding:0 2px;font-size:16px;white-space:nowrap;font-weight:600;color:var(--text)}
 .days .board{position:relative;width:41px;height:52px;min-width:0;padding:13px 0 0;border-radius:50% 50% 0 0/74% 74% 0 0;font-size:18px;transition:height .16s;background:linear-gradient(rgba(11,35,32,.5) 0 0) 50% 0/2px 17px no-repeat,linear-gradient(rgba(11,35,32,.5) 0 0) 50% 100%/2px 7px no-repeat,var(--c,#40665D)}
@@ -76,18 +78,18 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 .stale{background:var(--must);color:var(--ink);padding:10px 16px;font-weight:600}
 
 /* the 3D picture, a wax label with the score, and board stripes along the bottom */
-.hero{position:relative;height:376px;overflow:hidden}
+.hero{position:relative;height:clamp(300px,43vh,376px);overflow:hidden}
 .hero canvas,.hero #scene{position:absolute;inset:0;display:block;width:100%;height:calc(100% - 6px);background:var(--sea)}.hero #scene:empty{display:none}.hero #scene svg{display:block;width:100%;height:100%}
 .hero::after{content:"";position:absolute;inset:auto 0 -1px;height:66px;background:url(grain.webp) 0 0/160px,var(--swell) 0 0/100% 100%;-webkit-mask:var(--swell) 0 0/100% 100%;mask:var(--swell) 0 0/100% 100%;pointer-events:none}
 .hud{position:absolute;z-index:1;inset:12px 16px auto 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none}
 .wax{position:relative;display:grid;justify-items:center;align-content:center;font-size:16px;width:8.15em;height:8.15em;color:var(--on,var(--ink));transform:rotate(-7deg);text-align:center}
 .wax svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
-.wax .edge{fill:var(--c)}.wax .ring{fill:none;stroke:var(--on,var(--ink));stroke-width:1.6}
+.wax .edge{fill:var(--c);stroke:var(--ink);stroke-width:2.6}.wax .ring{fill:none;stroke:var(--on,var(--ink));stroke-width:1.6}
 .hud .when{font-weight:700;font-size:15px;line-height:1.1}
 .score{font:400 54px/.92 var(--sign);margin:2px 0 1px}
 .score small{display:block;font:700 15px/1.1 var(--read);margin-top:2px}
 .say{position:relative;margin:-13px 0 0 6px;transform:rotate(-4deg);transform-origin:0 0}
-.verdict{display:inline-block;font:400 22px/1.15 var(--sign);padding:3px 11px 4px;border-radius:4px;color:var(--ink);background:var(--text)}
+.verdict{display:inline-block;border:2px solid var(--ink);font:400 22px/1.15 var(--sign);padding:3px 11px 4px;border-radius:4px;color:var(--ink);background:var(--text)}
 .verdict.bad{font:700 18px/1.15 var(--read);padding:5px 11px;color:#FFF3DC;background:var(--r1)}
 .waves{text-align:right;color:#FFF6E3;text-shadow:1.6px 0px 0 #0B2320,-1.6px 0px 0 #0B2320,0px 1.6px 0 #0B2320,0px -1.6px 0 #0B2320,1.12px 1.12px 0 #0B2320,-1.12px 1.12px 0 #0B2320,1.12px -1.12px 0 #0B2320,-1.12px -1.12px 0 #0B2320}
 .waves .when{font-size:17px}.size{font:400 46px/1 var(--sign);margin-top:2px;text-shadow:2px 0px 0 #0B2320,-2px 0px 0 #0B2320,0px 2px 0 #0B2320,0px -2px 0 #0B2320,1.4px 1.4px 0 #0B2320,-1.4px 1.4px 0 #0B2320,1.4px -1.4px 0 #0B2320,-1.4px -1.4px 0 #0B2320,3.5px 3.5px 0 #0B2320}
@@ -97,7 +99,7 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 @media(prefers-reduced-motion:reduce){.roll{animation:none}*{transition:none!important}}
 
 /* the day as a row of boards you can slide across */
-.time{padding-top:2px;padding-bottom:4px;position:relative;z-index:1}
+.time{padding-top:4px;padding-bottom:2px;position:relative;z-index:1}
 #line{touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none}
 #line svg,#tide svg{display:block;overflow:visible}
 #line text,#tide text{fill:var(--text);font-family:inherit}
@@ -106,14 +108,15 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 #line .tag{font-size:17px;font-weight:700;text-anchor:middle}#line .ax{font-size:15px;font-weight:600;text-anchor:middle;fill:var(--soft)}
 .band.best{fill:#2C6A55}.band.worst{fill:#6A3428}
 #line .tag.best{fill:#B4E39F}#line .tag.worst{fill:#FFB49B}
+.tip path{fill:var(--text)}#line .tip text{fill:var(--ink);font-size:17px;font-weight:700}#line .tip .pale{fill:var(--text)}
 .nowline{stroke:var(--text);stroke-width:2.5;stroke-linecap:round}.nowdot{fill:var(--orange)}.nowpill{fill:var(--orange)}#line .nowtext{fill:var(--ink);font-size:16px;font-weight:700;text-anchor:middle}
 
 /* what the waves are doing */
-.wavebox{margin:12px 0 18px}
+.wavebox{margin:34px 0 22px}
 .wtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.wtop b{font:400 25px/1.15 var(--sign)}.wtop span{flex:none;font-size:17px;font-weight:600;color:var(--soft)}
 .wavebox svg{display:block;width:100%;height:auto;margin-top:8px;border:solid var(--text);border-width:3px 3px 0}
 .wavebox .ends{display:flex;justify-content:space-between;margin:0 0 9px;padding:2px 9px 3px;font-size:15.500px;font-weight:600;color:var(--ink);background:var(--text)}.wavebox strong{font-weight:700;color:var(--must)}.wavebox .aka{margin-top:5px;font-size:17px;color:var(--soft)}
-.bomgo{display:grid;place-items:center;width:100%;margin:2px 0 20px;color:var(--text);text-decoration:none}
+.bomgo{display:grid;place-items:center;width:100%;margin:22px 0 0;color:var(--text);text-decoration:none}
 
 /* the report board outside the surf club */
 .report{position:relative;margin:4px 16px 0;padding:15px 16px 8px;border:10px solid var(--wood);background:radial-gradient(circle at 5px 5px,#D9B98C 2.200px,transparent 2.700px) border-box,radial-gradient(circle at 5px calc(100% - 5px),#D9B98C 2.200px,transparent 2.700px) border-box,radial-gradient(circle at calc(100% - 5px) 5px,#D9B98C 2.200px,transparent 2.700px) border-box,radial-gradient(circle at calc(100% - 5px) calc(100% - 5px),#D9B98C 2.200px,transparent 2.700px) border-box,linear-gradient(var(--deep) 0 0) padding-box,var(--wood) border-box;border-color:transparent}
@@ -127,11 +130,13 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 .stat small{font:500 17px/1.15 var(--read);color:var(--soft)}
 
 /* the signpost: which way to go, and which way not to */
-.picks{position:relative;display:grid;gap:9px;padding-top:26px;padding-bottom:2px}
-.picks::before{content:"";position:absolute;left:46px;top:14px;bottom:-14px;width:15px;background:var(--wood);z-index:0}
+.picks{position:relative;display:grid;gap:9px;padding-top:20px;padding-bottom:0}
+.picks::before{content:"";position:absolute;left:46px;top:8px;bottom:-14px;width:15px;background:var(--wood);z-index:0}
 .pick{position:relative;z-index:1;isolation:isolate;display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 12px;width:100%;padding:13px 42px 14px 18px}
 .pick::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(var(--wood) 0 0) 0 100%/100% 4px no-repeat,var(--timber) 0 0/100% 100%,var(--wood2);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,0 100%)}
-.pick.back{padding:13px 18px 14px 42px}.pick.back::before{clip-path:polygon(26px 0,100% 0,100% 100%,26px 100%,0 50%)}
+.pick[class*=" t"]::before{background:linear-gradient(90deg,transparent calc(100% - 38px),var(--ink) 0 calc(100% - 35px),var(--tip,var(--c)) 0),linear-gradient(var(--wood) 0 0) 0 100%/100% 4px no-repeat,var(--timber) 0 0/100% 100%,var(--wood2)}.pick[class*=" t"]{padding-right:52px}
+.pick.back[class*=" t"]::before{background:linear-gradient(270deg,transparent calc(100% - 38px),var(--ink) 0 calc(100% - 35px),#D9503A 0),linear-gradient(var(--wood) 0 0) 0 100%/100% 4px no-repeat,var(--timber) 0 0/100% 100%,var(--wood2)}
+.pick.back,.pick.back[class*=" t"]{padding:13px 18px 14px 52px}.pick.back::before{clip-path:polygon(26px 0,100% 0,100% 100%,26px 100%,0 50%)}
 .pick.full:not([data-hour]):not([data-beach]){padding-right:18px}.pick.full:not([data-hour]):not([data-beach])::before{clip-path:none}
 button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:translateX(-4px)}
 .pick h2{font:600 18px/1.2 var(--read);color:#F1D9B4}
@@ -151,7 +156,7 @@ button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:t
 [data-tab=hours],[data-tab=beaches]{padding-top:22px}#tide{margin-top:4px}#hoursTitle{margin-top:28px}
 #tide .tl{font-size:18px;font-weight:700;text-anchor:middle}#tide .tl2{font-size:15.500px;font-weight:600;text-anchor:middle;fill:var(--soft)}
 .twater{fill:var(--sea)}.tline{fill:none;stroke:var(--text);stroke-width:4;stroke-linejoin:round}.tdot{fill:var(--orange);stroke:var(--text);stroke-width:3}
-.hours{margin-top:8px}
+.akey{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:16px;color:var(--soft)}.akey span{display:inline-flex;align-items:center;gap:7px}.hours{margin-top:10px}
 .hrow{display:grid;grid-template-columns:62px 56px 1fr 66px 38px;align-items:center;gap:7px;width:100%;padding:7px 16px;min-height:56px;font-variant-numeric:tabular-nums}
 .hrow.head{min-height:32px;font-size:16px;font-weight:600;color:var(--soft)}
 #hours>div{border-top:1px solid var(--line)}
@@ -212,7 +217,11 @@ button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:t
 .who .soft{margin-top:4px}.names{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 16px}
 .names button{max-width:100%;overflow-wrap:anywhere}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.facebox p{font-size:17px;color:var(--soft)}#moreBeaches{margin-top:6px}#elsewhere{margin-top:12px}#getApp .btn{margin-top:12px}
+#getApp{display:grid;grid-template-columns:64px 1fr;gap:4px 14px;align-items:center}#getApp img{grid-row:1/3;border-radius:14px;transform:rotate(-4deg)}#getApp h2{align-self:end}#getApp .soft{align-self:start;line-height:1.25}#getApp .btn{grid-column:1/-1}.facebox p{font-size:17px;color:var(--soft)}#moreBeaches{margin-top:6px}#elsewhere{margin-top:12px}#getApp .btn{margin-top:12px}
+
+/* the page runs out into the sea */
+main::after{content:"";display:block;height:104px;margin-top:26px;background:linear-gradient(var(--deep) 0 0) 0 100%/100% 44px no-repeat,var(--shorebreak) 0 0/100% 62px no-repeat}
+body{background-color:var(--bg)}
 
 /* hello screen */
 .hello{position:fixed;inset:0;z-index:9;display:grid;overflow:auto;background:var(--deep);transition:opacity .4s}
@@ -227,10 +236,10 @@ button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:t
 .hello input{width:100%;min-width:0;min-height:62px;padding:0 16px;border:3px solid var(--ink);border-radius:7px;font:700 25px/1.2 var(--read);color:var(--ink);background:var(--text)}
 .hello input:focus{outline:4px solid var(--must);outline-offset:0}.hello input::placeholder{color:#6B6A50;opacity:1}
 .hello .btn{text-shadow:none;margin-top:4px}
-.hello .link{justify-self:center;padding:0 20px;color:#FFF6E3}.tiny{font-size:17px;font-weight:600}
+.hello .link{justify-self:center;padding:0 20px;color:#FFF6E3;font-weight:700;text-shadow:1.7px 0px 0 #0B2320,-1.7px 0px 0 #0B2320,0px 1.7px 0 #0B2320,0px -1.7px 0 #0B2320,1.19px 1.19px 0 #0B2320,-1.19px 1.19px 0 #0B2320,1.19px -1.19px 0 #0B2320,-1.19px -1.19px 0 #0B2320}.tiny{font-size:17px;font-weight:700;text-shadow:1.7px 0px 0 #0B2320,-1.7px 0px 0 #0B2320,0px 1.7px 0 #0B2320,0px -1.7px 0 #0B2320,1.19px 1.19px 0 #0B2320,-1.19px 1.19px 0 #0B2320,1.19px -1.19px 0 #0B2320,-1.19px -1.19px 0 #0B2320}
 .hi{display:grid;align-content:start;gap:10px;min-height:100%}
 .hi1{font:400 46px/1.05 var(--sign);overflow-wrap:anywhere;text-shadow:3.5px 3.5px 0 #0B2320}
-.hi2{font-weight:700;font-size:23px;line-height:1.3;min-height:2.6em}
+.hi2{justify-self:start;font-weight:700;font-size:22px;line-height:1.28;padding:12px 16px 14px;color:var(--ink);background:var(--text);border:2px solid var(--ink);text-shadow:none;transform:rotate(-1.200deg)}.hi2:empty{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){.hi1{animation:up .4s cubic-bezier(.2,.9,.3,1.2)}@keyframes up{from{opacity:0;transform:translateX(-26px)}}}
 
 /* tab bar: a line of swell along the top, and a wax label on the one you're in */
@@ -244,6 +253,7 @@ button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:t
 .tabs a:focus-visible{outline-offset:-3px}
 .toast{position:fixed;inset:auto 14px calc(92px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:14px 17px;border-radius:7px;color:var(--ink);background:var(--text);font-weight:600;z-index:5}
 .msg{min-height:70vh;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
+.set{width:150px;height:64px;overflow:hidden}.set path{fill:none;stroke:var(--must);stroke-width:7;stroke-linecap:round}.set path+path{stroke:var(--orange)}
 .msg p{font:400 26px/1.25 var(--sign);max-width:22ch}
 
 /* pop-ups: a sheet with the board stripes along the top */
@@ -280,4 +290,21 @@ button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:t
 
 @media(min-width:600px){.wild{grid-template-columns:1fr 1fr}.hero{height:430px}}
 @media(max-width:385px){.beach h1{font-size:23px}.beach h1.m{font-size:19px}.beach h1.s{font-size:16.500px}.beach h1.xs{font-size:14.500px}.rider button{padding:0 8px;font-size:15px}.pad{padding-inline:12px}.coast{padding-inline:12px}.report{margin-inline:12px;padding-inline:11px}.stat{grid-template-columns:minmax(0,1fr) minmax(82px,max-content) minmax(0,.9fr);gap:0 7px}.stat dt{gap:7px;font-size:17px}.stat dt svg{width:20px;height:20px}.stat dd{font-size:25px}.stat dd i{font-size:16px}.stat small{font-size:16px}.hrow{grid-template-columns:56px 54px 1fr 60px 36px;padding-inline:12px}.xtra{padding-inline:12px}.rose{grid-template-columns:repeat(3,68px)}.days .board{width:38px}.days button[aria-pressed=true] .board{width:41px}}
-@media(max-width:345px){.wax{font-size:14.500px}.score{font-size:47px}.size{font-size:38px}.hud .when{font-size:14px}.verdict{font-size:20px}.days{padding-inline:4px}.days button{padding:0 1px;font-size:15px}.days span{padding-inline:3px}.days .board{width:34px;font-size:17px}.days button[aria-pressed=true] .board{width:36px;font-size:18px}.tabs a{font-size:14.500px}.pick .t{font-size:25px}}
+@media(max-height:720px){.wax{font-size:13.500px}.score{font-size:44px}.hud .when,.score small{font-size:14px}.say{margin-top:-15px}.verdict{font-size:19px}.verdict.bad{font-size:16px}}
+@media(max-width:345px){.hrow .w{grid-template-columns:1fr;padding:0}.hrow .w i{display:none}.wax{font-size:14.500px}.score{font-size:47px}.size{font-size:38px}.hud .when{font-size:14px}.verdict{font-size:20px}.days{padding-inline:4px}.days button{padding:0 1px;font-size:15px}.days span{padding-inline:3px}.days .board{width:34px;font-size:17px}.days button[aria-pressed=true] .board{width:36px;font-size:18px}.tabs a{font-size:14.500px}.pick .t{font-size:25px}}
+
+/* movement: only when you do something, or very gently in the pictures. Off for anyone who has animations turned off */
+@media(prefers-reduced-motion:no-preference){
+.hero.go .wax{animation:stamp .42s cubic-bezier(.2,1.5,.4,1) both}.hero.go .say{animation:slap .34s .22s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{0%{transform:rotate(14deg) scale(1.7);opacity:0}55%{transform:rotate(-10deg) scale(.94);opacity:1}100%{transform:rotate(-7deg) scale(1)}}
+@keyframes slap{0%{transform:translateX(-30px) rotate(-14deg);opacity:0}100%{transform:rotate(-4deg);opacity:1}}
+#line.go .bd{transform-box:fill-box;transform-origin:50% 100%;animation:rise2 .38s calc(var(--k)*18ms) cubic-bezier(.2,1.3,.4,1) both}@keyframes rise2{from{transform:scaleY(.05)}}
+.picks.go .pick{animation:swing .5s cubic-bezier(.2,1.4,.4,1) both;transform-origin:54px 50%}.picks.go .pick:nth-child(2){animation-delay:.07s}.picks.go .pick:nth-child(3){animation-delay:.14s}@keyframes swing{0%{transform:rotate(-5deg)}45%{transform:rotate(2deg)}100%{transform:none}}
+.days button b{animation:rack .45s calc(var(--i)*35ms) cubic-bezier(.2,1.3,.4,1) backwards}@keyframes rack{from{transform:translateY(60px)}}.days button{overflow:hidden}
+.hi2:not(:empty){animation:note .36s cubic-bezier(.2,1.5,.4,1)}@keyframes note{from{transform:rotate(-7deg) scale(.86);opacity:0}}
+.in{animation:drift .22s ease-out}@keyframes drift{from{transform:translateY(12px);opacity:.4}}
+.tabs a[aria-current=page]::before{animation:pop .32s cubic-bezier(.2,1.7,.4,1)}@keyframes pop{from{transform:rotate(30deg) scale(.4)}}
+.swl{animation:swl 5.5s ease-in-out infinite alternate}@keyframes swl{from{transform:translate(2.5px,1.4px)}to{transform:translate(-2.5px,-.6px)}}
+.swim{animation:swim 9s ease-in-out infinite alternate}@keyframes swim{from{transform:translateX(12px)}to{transform:translateX(-22px)}}
+.set path{animation:set 1.6s linear infinite}.set path+path{animation-duration:2.3s}@keyframes set{to{transform:translateX(-60px)}}
+}

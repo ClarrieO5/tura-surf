@@ -60,7 +60,7 @@
   <div class="days" id="days" role="group" aria-label="Choose a day" hidden></div>
 </header>
 
-<div class="msg" id="msg"><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button><button class="line" id="elsewhere" hidden>Pick another beach</button></div>
+<div class="msg" id="msg"><svg class="set" viewBox="0 0 120 60" aria-hidden="true"><path d="M-40 34c10-12 20-12 30 0s20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0"/><path d="M-40 48c10-12 20-12 30 0s20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0"/></svg><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button><button class="line" id="elsewhere" hidden>Pick another beach</button></div>
 
 <main id="app" hidden>
   <p class="stale" id="stale" hidden>No connection. This is the last forecast you loaded, so it may have changed.</p>
@@ -73,10 +73,10 @@
       <div class="waves"><p class="when">Waves</p><p class="size" id="size"></p><p id="sword"></p></div></div>
     </div>
     <div class="time pad"><div id="line" role="slider" tabindex="0" aria-label="Time of day"></div></div>
-    <div class="pad"><div class="wavebox" id="wave"></div></div>
-    <div class="pad"><a class="line bomgo" id="bomGo" href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener" hidden></a></div>
-    <div class="report"><h2 id="boardTitle"></h2><dl id="stats"></dl></div>
     <div class="picks pad" id="picks"></div>
+    <div class="pad"><div class="wavebox" id="wave"></div></div>
+    <div class="report"><h2 id="boardTitle"></h2><dl id="stats"></dl></div>
+    <div class="pad"><a class="line bomgo" id="bomGo" href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener" hidden></a></div>
     <div class="pad stack">
       <div class="fix" id="tune" hidden><div id="tuneAsk"><p>At the beach? The real waves are…</p><div class="trio"><button data-tune="-10">Smaller</button><button data-tune="0" id="tuneOk">Spot on</button><button data-tune="10">Bigger</button></div></div><p id="tuneText"></p><button class="link" id="tuneReset" hidden>Undo</button></div>
       <p class="patrol" id="patrol"></p>
@@ -88,7 +88,7 @@
 
   <section data-tab="hours" hidden>
     <div class="pad"><h2>Tide</h2><div id="tide"></div>
-    <h2 id="hoursTitle">Hour by hour</h2></div>
+    <h2 id="hoursTitle">Hour by hour</h2><p class="akey"><span><svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z" fill="#93CE7C"/></svg>Wind off the land, cleaner waves</span><span><svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z" fill="#F27A5E"/></svg>Off the sea, bumpier</span></p></div>
     <div class="hours"><div class="hrow head" aria-hidden="true"><span>Time</span><span>Rating</span><span>Waves</span><span>Wind</span><span>Air</span></div><div id="hours"></div></div>
     <div class="pad"><button class="link" id="earlier" hidden>Show earlier hours</button></div>
   </section>
@@ -108,7 +108,7 @@
 
   <section data-tab="more" hidden>
     <div class="pad stack">
-      <div id="getApp"><h2>Put it on your phone</h2><p class="soft">Open SurfNod like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
+      <div id="getApp"><img src="icon-192.png" alt="" width="64" height="64"><h2>Put it on your phone</h2><p class="soft">Open SurfNod like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
       <div class="who"><h2>Who’s surfing?</h2><p class="soft">Each person keeps their own beach and level.</p><div class="names" id="names"></div><div class="duo"><button class="line" id="addName">Add a mate</button><button class="line" id="editName">Change name</button></div><button class="link" id="dropName" hidden></button></div>
       <div class="alert"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Rideable or better</option><option value="6" selected>Fun or better</option><option value="8">Cracking only</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
       <div class="fold">
@@ -126,7 +126,7 @@
           <p>Shark, croc and stinger advice is based on state government websites. Whale seasons are a guide from tourism and wildlife websites. Beach details link to Surf Life Saving Beachsafe, and the official warnings are on the Bureau of Meteorology’s website. The rough day warnings are this app’s own, worked out from the forecast. None of them made or checked this app.</p>
           <p>Place names are from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> through Open-Meteo (CC BY 4.0). The map of the coast is from <a href="https://www.soest.hawaii.edu/pwessel/gshhg/" target="_blank" rel="noopener">GSHHG</a> (LGPL).</p></div></details>
       </div>
-      <div><p class="soft" id="updated"></p><button class="btn wide" id="refresh">Refresh</button></div>
+      <div><p class="soft" id="updated"></p><button class="line wide" id="refresh">Refresh</button></div>
       <p class="soft">A forecast can be wrong. Look at the water first, and swim between the flags. <a href="privacy.html">Privacy</a></p>
     </div>
   </section>
