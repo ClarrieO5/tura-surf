@@ -181,18 +181,18 @@ function warning(day) {
   if (hs.some(h => h.storm)) bits.push('storm risk');
   if (gust >= 60) bits.push(`gusts to ${Math.round(gust)} km/h`);
   if (sea >= 2.5) bits.push(`${metres(sea)} seas`);
-  if (!bits.length && !bom.length) return null;
-  const title = bits.length ? 'Rough day: ' + bits.join(', ') : 'BOM: ' + brief(bom[0], spot);
-  return { title, body: (bits.length ? '<p>Stay off the rocks.</p>' : '') + `<ul>${bom.map(q => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">BOM: ${esc(brief(q, spot))}</a></li>`).join('') || '<li><a href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener">Check BOM warnings</a></li>'}</ul>` };
+  const lost = state.warnFail && cur().days.indexOf(day) < 3; if (!bits.length && !bom.length && !lost) return null;
+  const title = bits.length ? 'Rough day: ' + bits.join(', ') : bom.length ? 'BOM: ' + brief(bom[0], spot) : 'BOM warnings didn’t load. Check them here';
+  return { title, soft: !bits.length && !bom.length, body: (bits.length ? '<p>Stay off the rocks.</p>' : '') + (lost && bits.length ? '<p>BOM warnings didn’t load, so check them yourself.</p>' : lost ? '<p>There could be a surf or storm warning out that this app can’t see right now.</p>' : '') + `<ul>${bom.map(q => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">BOM: ${esc(brief(q, spot))}</a></li>`).join('') || '<li><a href="https://www.bom.gov.au/' + spot.st.toLowerCase() + '/warnings/index.shtml" target="_blank" rel="noopener">See BOM’s warnings for ' + spot.st + '</a></li>'}</ul>` };
 }
-function showWarning() { const q = warning(today()); $('warn').hidden = !q; if (q) { $('warnTitle').textContent = q.title; $('warnBody').innerHTML = q.body; } }
+function showWarning() { const q = warning(today()); $('warn').hidden = !q; $('warn').classList.toggle('soft', !!q && !!q.soft); if (q) { $('warnTitle').textContent = q.title; $('warnBody').innerHTML = q.body; } }
 async function loadWarnings() {
-  const st = spotNow().st; if (state.warnedFor !== st) { state.warnings = []; state.warnedFor = st; state.warned = false; }
+  const st = spotNow().st; if (state.warnedFor !== st) { state.warnings = []; state.warnedFor = st; state.warned = state.warnFail = false; }
   try {
-    const j = await getJSON('/api/warnings?st=' + st); if (state.warnedFor !== st) return;
+    const j = await getJSON('/api/warnings?st=' + st, { tries: 2 }); if (state.warnedFor !== st) return; state.warnFail = false;
     state.warnings = (Array.isArray(j.warnings) ? j.warnings : []).filter(w => typeof w.title === 'string' && /^https:\/\/([a-z]+\.)?bom\.gov\.au\//.test(w.url));
-    if (state.built) showWarning();
-  } catch (e) { }
+  } catch (e) { if (state.warnedFor !== st) return; state.warnFail = !state.warnings.length; }
+  if (state.built) showWarning();
   state.warned = true; sayHello();
 }
 

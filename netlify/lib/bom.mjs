@@ -21,8 +21,8 @@ export async function currentWarnings(st, f = fetch) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
   try {
     const r = await f(`https://www.bom.gov.au/fwo/${FEEDS[st]}.xml`, { signal: c.signal, headers: { "user-agent": "SurfNod/3 (+https://github.com/ClarrieO5/tura-surf)", accept: "application/rss+xml, text/xml" } });
-    const xml = r.ok ? await r.text() : "";
-    if (!/<rss/.test(xml)) throw new Error("BOM feed HTTP " + r.status);
+    const xml = await r.text();
+    if (!r.ok || !/<rss/.test(xml)) throw new Error(`BOM feed HTTP ${r.status}: ${text(xml.replace(/<(script|style)[\s\S]*?<\/\1>|<[^>]*>/gi, " ")).slice(0, 220)}`);
     return parseWarnings(xml);
   } finally { clearTimeout(t); }
 }

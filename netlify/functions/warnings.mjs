@@ -10,8 +10,9 @@ export default async req => {
       "netlify-cdn-cache-control": "public, durable, s-maxage=600", "netlify-vary": "query=st"
     } });
   } catch (e) {
-    console.log("warnings failed", st, String(e).slice(0, 200));
-    return new Response('{"ok":false}', { status: 502, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    const why = [e.name === "AbortError" ? "timed out" : e.message, e.cause && (e.cause.code || e.cause.message)].filter(Boolean).join(", ").slice(0, 300);
+    console.log("warnings failed", st, why);
+    return new Response(JSON.stringify({ ok: false, why }), { status: 502, headers: { "content-type": "application/json", "cache-control": "no-store" } });
   }
 };
 export const config = { path: "/api/warnings" };
