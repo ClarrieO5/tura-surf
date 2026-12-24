@@ -18,7 +18,7 @@
 After that, changes to this repo show up in the app by themselves. You only need a new `.aab` if the icon, name or web address changes.
 
 ## Keep it free
-Open-Meteo's free forecast and BOM's warning feed are both for non-commercial use. Don't add ads, a price or paid extras without a paid Open-Meteo plan and BOM's permission.
+Open-Meteo's free forecast is for non-commercial use. Don't add ads, a price or paid extras without a paid Open-Meteo plan.
 
 ---
 
@@ -43,7 +43,7 @@ Pick any beach in Australia and SurfNod tells you the best and worst time to sur
 - Wave size drawn to scale next to a person
 - Air and water temperature, wind, tide and UV, hour by hour
 - Shark and whale chances, with the reasons behind them
-- Current BOM warnings for your stretch of coast
+- Rough-day warnings, with a link to the official BOM ones
 - Croc and stinger reminders up north
 - A 6 pm message when tomorrow looks good
 - Opens with no signal, using the last forecast you loaded

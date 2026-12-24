@@ -2,6 +2,10 @@
 // must link straight to BOM: https://www.bom.gov.au/rss/). One feed for each state.
 const FEEDS = { NSW: "IDZ00054.warnings_nsw", VIC: "IDZ00059.warnings_vic", QLD: "IDZ00056.warnings_qld", SA: "IDZ00057.warnings_sa", WA: "IDZ00060.warnings_wa", TAS: "IDZ00058.warnings_tas", NT: "IDZ00055.warnings_nt" };
 export const hasFeed = st => Object.hasOwn(FEEDS, st);
+/* Off unless BOM says yes. In December 2026 BOM's website refused this app's server ("automated access request"), and its
+   free FTP files may not be passed on to other people. So the app links to BOM instead of showing its warnings.
+   If BOM gives permission, set BOM_FEED to "on" in Netlify's environment variables. */
+export const feedOn = () => process.env.BOM_FEED === "on";
 const text = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
 const WIDE = /(new south wales|victoria|queensland|south australia|western australia|tasmania|northern territory)$/i;   // the whole state
 export function parseWarnings(xml) {

@@ -14,7 +14,7 @@ Best and worst surf times, waves, temperatures, sharks and whales for any beach 
   - `surfer.bin`: the surfer model that `scene3d.js` loads
 - `netlify/functions/`
   - `forecast.mjs`: a shared copy of the forecast for up to 12 beaches at a time, refreshed about every 30 minutes
-  - `warnings.mjs`: current BOM warnings for each state
+  - `warnings.mjs`: BOM warnings for each state. **Off** until BOM allows it: its website refuses this server, and its FTP files may not be passed on to others. The app links to BOM instead. To turn it on after getting permission, set `BOM_FEED` to `on` in Netlify.
   - `alerts.mjs` and `alerts-send.mjs`: the 6 pm good-surf message, on each beach's own clock (keys are made automatically and kept in Netlify Blobs)
 - `netlify.toml`: also holds the security rules. If the app ever needs to load something from a new website, add that site to `connect-src`.
 - `store/`: words, pictures and steps for Google Play
