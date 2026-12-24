@@ -24,7 +24,7 @@ const copyBtn = '<button class="line" type="button" data-inst="copy">Copy the li
 
 let ask = null, tell = () => { }, store = null, which = ios ? 'iphone' : 'samsung', done = () => { };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (chrome || !android) { ask = e; if ($('inst').open) draw(); } });   // never offer Samsung Internet's own install
-addEventListener('appinstalled', () => { ask = null; store && store.set('inst', { n: 9, at: Date.now() }); if ($('inst').open) $('inst').close(); $('getApp').hidden = true; tell('Installed. Look for Tura Surf with your other apps.'); });
+addEventListener('appinstalled', () => { ask = null; store && store.set('inst', { n: 9, at: Date.now() }); if ($('inst').open) $('inst').close(); $('getApp').hidden = true; tell('Installed. Look for SurfNod with your other apps.'); });
 
 function draw() {
   for (const b of $('instPick').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.phone === which);

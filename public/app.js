@@ -1,4 +1,5 @@
-import { SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, metres, clock, clockMin, span, shortSpan, shortWhy, esc, suit, uvWord, gapWord, windWord, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll } from './model.js';
+import { known, near, cleanSpot, readId, label, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, shortSpan, shortWhy, esc, suit, uvWord, gapWord, windWord, tier, nowIn, dayOf, why, shark, sharkInfo, whale, tropics, affects, brief, getJSON, openMeteo, goodData, spotQuery, buildAll } from './model.js';
+import { findBeach, fromLink, setupFind } from './find.js';
 import { installed, offerGuide, openGuide, setupInstall } from './install.js';
 import { createScene, skyTop } from './scene3d.js';
 import { cleanName, greet } from './greet.js';
@@ -8,9 +9,9 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem('turasurf.' + k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('turasurf.' + k, JSON.stringify(v)); } catch (e) { } }
 };
-async function fetchAll() {
-  try { const d = await getJSON('/api/forecast', { ms: 9000 }); if (goodData(d)) return d; } catch (e) { }   // the shared copy
-  const d = await openMeteo({ tries: 3 });                                                                  // or straight from the source
+async function fetchAll(spots) {
+  try { const d = { ...await getJSON('/api/forecast?b=' + spotQuery(spots), { ms: 9000 }), spots }; if (goodData(d)) return d; } catch (e) { }   // the shared copy
+  const d = { ...await openMeteo(spots, { tries: 3 }), spots };                                                                               // or straight from the source
   if (!goodData(d)) throw new Error('Forecast came back incomplete');
   return d;
 }
@@ -18,14 +19,31 @@ async function fetchAll() {
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id);
 const link = new URLSearchParams(location.search);
-const state = { data: null, warnings: [], tune: store.get('tune') || {}, alerts: store.get('alerts'), beach: link.get('beach') || store.get('beach') || 'tura', rider: store.get('rider') || 'beginner', date: link.get('date'), hour: null, built: null, saved: false, busy: false };
-if (!SPOTS.some(s => s.id === state.beach)) state.beach = 'tura';
+const state = { data: null, warnings: [], tune: store.get('tune') || {}, alerts: store.get('alerts'), beach: null, guest: null, rider: store.get('rider') || 'beginner', date: link.get('date'), hour: null, built: null, saved: false, busy: false };
 if (!SIZE[state.rider]) state.rider = 'beginner';
 
+/* ---------- beaches: the ones picked on this phone, plus the well-known ones near the current one ---------- */
+let mine = (Array.isArray(store.get('mine')) ? store.get('mine') : []).map(cleanSpot).filter(Boolean);
+const saveMine = () => store.set('mine', mine.map(s => s.picked ? s : { id: s.id }));
+const lookup = id => known(id) || mine.find(s => s.id === id) || (state.guest && state.guest.id === id ? state.guest : null);
+const spotNow = () => lookup(state.beach);
+function remember(spot) {
+  const keep = new Set([...crew.list.map(p => p.beach), state.alerts && state.alerts.beach]), rest = mine.filter(s => s.id !== spot.id);
+  mine = [spot, ...rest.filter((s, i) => i < 11 || keep.has(s.id))]; saveMine();
+}
+function group(spot) { const g = [spot]; for (const s of [...mine.slice(0, 4), ...near(spot, 80, 8)]) if (g.length < 9 && !g.some(q => q.id === s.id)) g.push(s); return g; }
+const inData = id => !!state.data && state.data.spots.some(s => s.id === id);
+/* go to a beach. fresh: it came from the search, so its neighbours should come along too */
+function choose(spot, { date, fresh } = {}) {
+  remember(spot); state.beach = spot.id; state.guest = null; keepChoices(); if (date) state.date = date; state.hour = null;
+  const have = inData(spot.id); if (have) render();
+  if (!have || (fresh && group(spot).some(s => !inData(s.id)))) load(true, group(spot));
+}
+
 function build() {
-  const now = sydneyNow();
+  const now = nowIn(spotNow().tz);
   state.now = now;
-  state.built = buildAll(state.data, state.rider, now, state.tune);
+  state.built = buildAll(state.data, state.rider, state.tune);
   const days = cur().days;
   if (!days.length) return false;
   if (!days.some(d => d.date === state.date)) { state.date = (days[0].win ? days[0] : days[1] || days[0]).date; state.hour = null; }
@@ -127,11 +145,12 @@ function tideChart() {
 /* ---------- screens ---------- */
 const pill = r => `<b class="pill p${r === null ? 0 : tier(r)}">${r === null ? '–' : r.toFixed(1)}</b>`;
 function render() {
-  if (!state.data || !build()) return;
+  nameTop();
+  if (!inData(state.beach)) return;
+  if (!build()) { state.built = null; noForecast(); return; }
   const { spot, days } = cur(), day = today(), L = dayLabel(day.date), w = day.win;
   if (state.hour === null || !day.light.some(h => h.hour === state.hour)) state.hour = defaultHour(day);
   $('msg').hidden = true; for (const id of ['app', 'days', 'tabs']) $(id).hidden = false;
-  $('beach').value = spot.id; $('beachName').textContent = spot.name;
   for (const b of document.querySelectorAll('[data-rider]')) b.setAttribute('aria-pressed', b.dataset.rider === state.rider);
   $('days').innerHTML = days.map(d => `<button data-date="${d.date}" aria-pressed="${d.date === day.date}">${d.date === state.now.date ? 'Today' : dayOf(d.date).name.slice(0, 3)}${pill(d.win ? d.win.best.rating : null)}</button>`).join('');
 
@@ -145,25 +164,31 @@ function render() {
       + `<button class="pick full row" data-hour="${w.big.hour}"><h2>Biggest waves</h2><span class="t">${metres(w.big.face)}</span><span class="n">${sizeWord(w.big.face)} around ${clock(w.big.hour)}</span></button>`;
   }
   showWarning();
-  $('patrol').innerHTML = `${spot.patrol ? '<b>Lifeguards</b> in the summer holidays, usually 9 am to 5 pm.' : `<b>No lifeguards</b> on the council list. Closest: ${spot.id === 'cuttagee' ? 'Camel Rock and Tathra' : 'Short Point and Main Beach'}.`} <a href="${spot.url}" target="_blank" rel="noopener">Check today on Beachsafe</a>`;
-  $('updated').textContent = 'Forecast loaded ' + new Date(state.data.at).toLocaleString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+  const hot = tropics(spot, dayOf(day.date).m); $('tropic').hidden = !hot.length;
+  $('tropic').innerHTML = hot.map(t => `<p><b>${t.title}.</b> ${esc(t.text)} <a href="${t.link}" target="_blank" rel="noopener">Read more</a></p>`).join('');
+  $('patrol').innerHTML = `${!spot.url ? '<b>Lifeguards?</b> Check the patrol times before you go.' : spot.patrol ? '<b>Lifeguards</b> in the summer holidays, usually 9 am to 5 pm.' : `<b>No lifeguards</b> on the council list. Closest: ${spot.id === 'cuttagee' ? 'Camel Rock and Tathra' : 'Short Point and Main Beach'}.`} <a href="${spot.url || 'https://beachsafe.org.au/'}" target="_blank" rel="noopener">${spot.url ? 'Check today on Beachsafe' : 'Look it up on Beachsafe'}</a>`;
+  $('faceBox').hidden = !spot.picked; $('faceText').textContent = `This beach was worked out from a map. It looks out to the ${compass(spot.face)}.`;
+  const away = nowIn(spot.tz).hour !== new Date().getHours();
+  $('updated').textContent = 'Forecast loaded ' + new Date(state.data.at).toLocaleString('en-AU', { timeZone: spot.tz, weekday: 'short', hour: 'numeric', minute: '2-digit' }) + (away ? `, ${spot.city} time` : '');
+  $('clockNote').hidden = !away; $('clockNote').textContent = `Every time here is ${spot.city} time.`;
   $('stale').hidden = !state.saved;
   tuneBox(); alertBox(); crewBox(); beaches(day.date); renderHour(); tideChart();
 }
 function warning(day) {
   const hs = day.light.filter(h => day.date !== state.now.date || h.hour >= state.now.hour), bits = [];
-  const gust = Math.max(0, ...hs.map(h => h.gust || 0)), sea = Math.max(0, ...hs.map(h => h.sea || 0)), bom = cur().days.indexOf(day) < 3 ? state.warnings : [];
+  const gust = Math.max(0, ...hs.map(h => h.gust || 0)), sea = Math.max(0, ...hs.map(h => h.sea || 0)), { spot } = cur(), bom = cur().days.indexOf(day) < 3 && state.warnedFor === spot.st ? state.warnings.filter(w => affects(w, spot)).slice(0, 4) : [];
   if (hs.some(h => h.storm)) bits.push('storm risk');
   if (gust >= 60) bits.push(`gusts to ${Math.round(gust)} km/h`);
   if (sea >= 2.5) bits.push(`${metres(sea)} seas`);
   if (!bits.length && !bom.length) return null;
-  const title = bits.length ? 'Rough day: ' + bits.join(', ') : 'BOM: ' + bom[0].title.replace('New South Wales', 'NSW');
-  return { title, body: (bits.length ? '<p>Stay off the rocks.</p>' : '') + `<ul>${bom.map(q => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">BOM: ${esc(q.title)}</a></li>`).join('') || '<li><a href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener">Check BOM warnings</a></li>'}</ul>` };
+  const title = bits.length ? 'Rough day: ' + bits.join(', ') : 'BOM: ' + brief(bom[0], spot);
+  return { title, body: (bits.length ? '<p>Stay off the rocks.</p>' : '') + `<ul>${bom.map(q => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">BOM: ${esc(brief(q, spot))}</a></li>`).join('') || '<li><a href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener">Check BOM warnings</a></li>'}</ul>` };
 }
 function showWarning() { const q = warning(today()); $('warn').hidden = !q; if (q) { $('warnTitle').textContent = q.title; $('warnBody').innerHTML = q.body; } }
 async function loadWarnings() {
+  const st = spotNow().st; if (state.warnedFor !== st) { state.warnings = []; state.warnedFor = st; state.warned = false; }
   try {
-    const j = await getJSON('/api/warnings');
+    const j = await getJSON('/api/warnings?st=' + st); if (state.warnedFor !== st) return;
     state.warnings = (Array.isArray(j.warnings) ? j.warnings : []).filter(w => typeof w.title === 'string' && /^https:\/\/([a-z]+\.)?bom\.gov\.au\//.test(w.url));
     if (state.built) showWarning();
   } catch (e) { }
@@ -194,14 +219,16 @@ function renderHour() {
     stat(ICON.sea, 'Out at sea', `${n(h.sea, v => v.toFixed(1))}<i>m</i>`, h.sea >= 2.5 ? 'Big' : h.sea >= 1.5 ? 'Bumpy' : 'Calm') +
     stat(ICON.uv, 'UV', n(h.uv), num(h.uv) ? uvWord(Math.round(h.uv)) : 'No reading');
   dayBars(); hourRows();
-  const s = shark(spot, h, day, o.m), q = whale(h, o.m);
+  const s = shark(spot, h, day, o.m), q = whale(spot, h, o.m);
   $('sharkTitle').textContent = `Shark chance ${at}`; $('sharkLabel').textContent = s.label;
   $('sharkMeter').style.setProperty('--c', ['', '', '#58DB9E', '#FFCB47', '#FF8A5B', '#E8455F'][s.n]);
   $('sharkMeter').innerHTML = [1, 2, 3, 4, 5].map(k => `<i class="${k <= s.n ? 'on' : ''}"></i>`).join(''); $('sharkMeter').setAttribute('aria-label', `${s.n} out of 5`);
   $('sharkWhy').innerHTML = s.reasons.map(r => `<li>${esc(r)}</li>`).join('');
   $('whaleTitle').textContent = `Whale chance in ${MONTHS[o.m]}`; $('whaleLabel').textContent = q.label;
   $('whaleWhy').innerHTML = [q.season, q.look].map(r => `<li>${esc(r)}</li>`).join('');
-  $('whaleBars').innerHTML = WHALE.map((v, k) => `<span class="${k === o.m ? 'on' : ''}"><i style="height:${8 + v * 15}px"></i>${MONTHS[k][0]}</span>`).join('');
+  $('lookouts').hidden = !q.lookouts; $('lookouts').textContent = `Good lookouts: ${q.lookouts}.`;
+  const [st, su] = sharkInfo(spot); $('sharkGo').textContent = st; $('sharkGo').href = su;
+  $('whaleBars').innerHTML = q.year.map((v, k) => `<span class="${k === o.m ? 'on' : ''}"><i style="height:${8 + v * 15}px"></i>${MONTHS[k][0]}</span>`).join('');
 }
 let showOld = false;
 function hourRows() {
@@ -218,11 +245,11 @@ function beaches(date) {
   const rows = state.built.map(b => ({ b, d: b.days.find(x => x.date === date) })).filter(r => r.d && r.d.win), L = dayLabel(date), low = L === 'Today' ? 'today' : L === 'Tomorrow' ? 'tomorrow' : 'on ' + L;
   const top = rows.length ? rows.reduce((a, r) => r.d.win.best.rating > a.d.win.best.rating ? r : a) : null, bw = top && top.d.win;
   $('coastTitle').textContent = 'Best beach ' + low;
-  $('lead').innerHTML = !top ? '<p class="soft">Too close to dark. Pick another day above.</p>' : bw.out || bw.best.rating < 2 ? `<div class="lead t1">${pill(bw.best.rating)}<span><b>Nowhere is worth it</b>Pick another day above</span></div>` : `<button class="lead t${tier(bw.best.rating)}" data-beach="${top.b.spot.id}">${pill(bw.best.rating)}<span><b>${top.b.spot.name}</b>${shortSpan(bw.best)}, ${shortWhy(bw.best).toLowerCase()}</span></button>`;
-  $('coast').innerHTML = rows.map(({ b, d }) => { const q = d.win, face = q.best.hs.reduce((s, h) => s + h.face, 0) / q.best.hs.length; return `<li><button data-beach="${b.spot.id}" aria-current="${b.spot.id === state.beach}">${pill(q.best.rating)}<span><b>${b.spot.name}</b>${b.spot.learn ? 'Good for learners' : b.spot.place}</span><span class="x"><b>${metres(face)}</b>${q.out ? 'Stay out' : shortSpan(q.best)}</span></button></li>`; }).join('');
+  $('lead').innerHTML = !top ? '<p class="soft">Too close to dark. Pick another day above.</p>' : bw.out || bw.best.rating < 2 ? `<div class="lead t1">${pill(bw.best.rating)}<span><b>Nowhere is worth it</b>Pick another day above</span></div>` : `<button class="lead t${tier(bw.best.rating)}" data-beach="${top.b.spot.id}">${pill(bw.best.rating)}<span><b>${esc(top.b.spot.name)}</b>${shortSpan(bw.best)}, ${shortWhy(bw.best).toLowerCase()}</span></button>`;
+  $('coast').innerHTML = rows.map(({ b, d }) => { const q = d.win, face = q.best.hs.reduce((s, h) => s + h.face, 0) / q.best.hs.length; return `<li><button data-beach="${b.spot.id}" aria-current="${b.spot.id === state.beach}">${pill(q.best.rating)}<span><b>${esc(b.spot.name)}</b>${b.spot.learn ? 'Good for learners' : esc([b.spot.place, b.spot.st !== cur().spot.st ? b.spot.st : ''].filter(Boolean).join(', '))}</span><span class="x"><b>${metres(face)}</b>${q.out ? 'Stay out' : shortSpan(q.best)}</span></button></li>`; }).join('');
   let best = null, big = null;
   for (const b of state.built) for (const d of b.days) if (d.win) { if (!best || d.win.best.rating > best.v) best = { v: d.win.best.rating, b, d }; if (!big || d.win.big.face > big.v) big = { v: d.win.big.face, b, d }; }
-  const go = (o, t, v, s) => `<button class="pick full row" data-beach="${o.b.spot.id}" data-date="${o.d.date}"><h2>${t}</h2><span class="t">${v}</span><span class="n">${o.b.spot.name}, ${s}</span></button>`;
+  const go = (o, t, v, s) => `<button class="pick full row" data-beach="${o.b.spot.id}" data-date="${o.d.date}"><h2>${t}</h2><span class="t">${v}</span><span class="n">${esc(o.b.spot.name)}, ${s}</span></button>`;
   $('week').innerHTML = best ? go(best, 'Best session', pill(best.v), `${dayLabel(best.d.date)} ${shortSpan(best.d.win.best)}`) + go(big, 'Biggest waves', metres(big.v), `${dayLabel(big.d.date)} ${clock(big.d.win.big.hour)}`) : '';
 }
 function setHour(h) { if (h === state.hour) return; state.hour = h; renderHour(); }
@@ -253,10 +280,10 @@ function setTune(by) {
 
 /* ---------- share ---------- */
 async function share() {
-  const { spot } = cur(), d = today(), w = d.win, L = dayLabel(d.date), url = `${location.origin}/?beach=${spot.id}&date=${d.date}`;
+  const { spot } = cur(), d = today(), w = d.win, L = dayLabel(d.date), url = `${location.origin}/?beach=${spot.id}${spot.picked ? '&n=' + encodeURIComponent(spot.name) : ''}&date=${d.date}`;
   const text = !w || w.out ? `${spot.name}, ${L}: give it a miss.` : `${spot.name}, ${L}: best surf ${span(w.best)}, ${w.best.rating.toFixed(1)} out of 10. ${why(w.best, state.rider, false)}`;
   try {
-    if (navigator.share) await navigator.share({ title: 'Tura Surf', text, url });
+    if (navigator.share) await navigator.share({ title: 'SurfNod', text, url });
     else { await navigator.clipboard.writeText(text + ' ' + url); say('Copied. Paste it to a mate.'); }
   } catch (e) { if (e.name !== 'AbortError') say('Sharing isn’t working here. You can copy the web address instead.'); }
 }
@@ -267,7 +294,7 @@ const canAlert = 'serviceWorker' in navigator && 'PushManager' in window && 'Not
 const MIN = { 4: 'Okay or better', 6: 'Good or better', 8: 'Cracking only' };
 const post = async body => { const r = await fetch('/api/alerts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw new Error('HTTP ' + r.status); };
 function alertBox() {
-  const { spot } = cur(), a = state.alerts, on = a && SPOTS.find(s => s.id === a.beach), same = on && a.beach === spot.id && a.rider === state.rider && a.min === +$('min').value;
+  const { spot } = cur(), a = state.alerts, on = a && (lookup(a.beach) || { name: a.name || 'your beach' }), same = on && a.beach === spot.id && a.rider === state.rider && a.min === +$('min').value;
   $('alertText').textContent = !canAlert ? 'This browser can’t show alerts. On Android, open the app in Chrome. On iPhone, add it to your Home Screen first.'
     : on ? `On for ${on.name}, ${a.rider}, ${MIN[a.min].toLowerCase()}. If tomorrow makes the cut, you’ll hear at 6 pm.` : 'Get a message at 6 pm if tomorrow is worth getting up for.';
   $('alertPick').hidden = !canAlert;
@@ -275,13 +302,13 @@ function alertBox() {
   $('alertOff').hidden = !on;
 }
 async function saveAlerts(quiet) {
-  const prev = state.alerts, next = quiet ? prev : { id: prev ? prev.id : crypto.randomUUID(), beach: state.beach, rider: state.rider, min: +$('min').value };
+  const prev = state.alerts, next = quiet ? prev : { id: prev ? prev.id : crypto.randomUUID(), beach: state.beach, name: spotNow().name, rider: state.rider, min: +$('min').value };
   const reg = await navigator.serviceWorker.ready, key = (await getJSON('/api/alerts')).key;
   const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   let sub = await reg.pushManager.getSubscription();
   if (sub && sub.options.applicationServerKey && String(new Uint8Array(sub.options.applicationServerKey)) !== String(raw)) { await sub.unsubscribe(); sub = null; }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
-  await post({ op: 'on', ...next, tune: state.tune[next.beach] || 1, sub: sub.toJSON() });
+  const spot = lookup(next.beach); await post({ op: 'on', ...next, ...(spot && spot.picked ? { spot } : {}), tune: state.tune[next.beach] || 1, sub: sub.toJSON() });
   state.alerts = next; store.set('alerts', next);
 }
 async function alertsOn() {
@@ -304,9 +331,9 @@ async function alertsOff() {
 const crew = (() => { const c = store.get('people'); return c && Array.isArray(c.list) ? { on: c.on | 0, list: c.list.filter(p => p && typeof p.name === 'string').slice(0, 8) } : { on: 0, list: [], fresh: true }; })();
 if (!crew.list[crew.on]) crew.on = 0;
 const me = () => crew.list[crew.on] || null, saveCrew = () => store.set('people', { on: crew.on, list: crew.list });
-function keepChoices() { store.set('beach', state.beach); store.set('rider', state.rider); if (me()) { me().beach = state.beach; me().rider = state.rider; saveCrew(); } }
-function useChoices() { const p = me(); if (!p) return; if (SPOTS.some(q => q.id === p.beach)) state.beach = p.beach; if (Object.hasOwn(SIZE, p.rider || '')) state.rider = p.rider; }
-if (!link.get('beach')) useChoices(); else if (me() && Object.hasOwn(SIZE, me().rider || '')) state.rider = me().rider;
+function keepChoices() { if (state.beach) store.set('beach', state.beach); store.set('rider', state.rider); if (me()) { if (state.beach && !state.guest) me().beach = state.beach; me().rider = state.rider; saveCrew(); } }
+function useChoices() { const p = me(), at = p ? p.beach : store.get('beach'); state.guest = null; if (lookup(at)) state.beach = at; if (p && Object.hasOwn(SIZE, p.rider || '')) state.rider = p.rider; }
+useChoices(); if (known(link.get('beach'))) { state.beach = link.get('beach'); state.guest = known(state.beach); }
 let asking = null, hiT = 0, hiAt = 0;
 const behind = on => { for (const e of [$('top'), $('app'), $('tabs'), $('msg')]) e.inert = on; };
 function askName(why) {   // 'first', 'add' or 'edit'
@@ -323,7 +350,7 @@ function closeHello() {
 let guided = false;
 function offer() {   // the install guide waits until the app is showing and nothing else is on top
   if (!$('hello').hidden && !$('hello').classList.contains('bye') || asking || link.get('date')) { guided = false; return; }
-  if (!state.built) { setTimeout(offer, 700); return; }
+  if (!state.built || $('find').open) { setTimeout(offer, 700); return; }
   offerGuide();
 }
 function hello(first) {
@@ -338,8 +365,9 @@ function sayHello() {   // waits for the forecast so the message can be true
   if (!hello.first && !state.warned && Date.now() - hiAt < 2500) { setTimeout(sayHello, 250); return; }   // never say it's great before checking for warnings
   const days = cur().days, d = days.find(q => q.date === state.now.date), w = d && d.win, live = d ? d.light.filter(h => h.hour >= state.now.hour) : [];
   const next = days.find(q => q.date > state.now.date && q.win && !q.win.out && q.win.best.rating >= 6 && q.win.best.rating > (w && !w.out ? w.best.rating : 0) + 1);
-  const mode = !w ? 'later' : w.out || live.some(h => h.danger && h.danger !== 'Too big for beginners' && h.danger !== 'Too windy for beginners') && w.best.rating < 6 ? 'danger' : state.warnings.some(q => q.surf !== false && /surf/i.test(q.title)) ? 'warn' : w.best.rating >= 8 ? 'great' : w.best.rating >= 6 ? 'good' : w.best.rating >= 4 ? 'okay' : 'poor';
-  const g = greet({ name, hour: state.now.hour, first: hello.first, beach: cur().spot.name, span: w ? span(w.best) : '', rating: w ? w.best.rating.toFixed(1) : '', state: mode, next: next && { day: dayLabel(next.date), rating: next.win.best.rating.toFixed(1) }, last: store.get('said') || [] });
+  const croc = tropics(cur().spot, dayOf(state.now.date).m).some(t => t.kind === 'croc');
+  const mode = croc && w && !w.out ? 'croc' : !w ? 'later' : w.out || live.some(h => h.danger && h.danger !== 'Too big for beginners' && h.danger !== 'Too windy for beginners') && w.best.rating < 6 ? 'danger' : state.warnings.some(q => q.surf && affects(q, cur().spot)) ? 'warn' : w.best.rating >= 8 ? 'great' : w.best.rating >= 6 ? 'good' : w.best.rating >= 4 ? 'okay' : 'poor';
+  const g = greet({ name, st: cur().spot.st, hour: state.now.hour, first: hello.first, beach: cur().spot.name, span: w ? span(w.best) : '', rating: w ? w.best.rating.toFixed(1) : '', state: mode, next: next && { day: dayLabel(next.date), rating: next.win.best.rating.toFixed(1) }, last: store.get('said') || [] });
   store.set('said', g.used); $('hi1').textContent = g.hi; $('hi2').textContent = g.line;
   clearTimeout(hiT); hiT = setTimeout(closeHello, hello.first ? 5200 : 2600 + g.line.length * 22);
 }
@@ -353,38 +381,74 @@ function saveName(e) {
   e.preventDefault(); const n = cleanName($('name').value); if (!n) { $('name').focus(); $('name').placeholder = 'Type a name'; return; }
   const was = asking, first = was !== 'edit';
   if (was === 'edit' && me()) me().name = n; else if (was === 'first' && me() && !me().name) me().name = n;
-  else { crew.list.push({ name: n, beach: was === 'add' ? 'tura' : state.beach, rider: was === 'add' ? 'beginner' : state.rider }); crew.on = crew.list.length - 1; }
-  saveCrew(); useChoices(); state.hour = null; $('name').blur(); if (state.data) render(); crewBox(); if (location.hash) location.hash = 'surf'; hello(first);
+  else { if (state.guest && was === 'first') { remember(state.guest); state.guest = null; } crew.list.push({ name: n, beach: was === 'add' ? null : state.beach, rider: was === 'add' ? 'beginner' : state.rider }); crew.on = crew.list.length - 1; }
+  saveCrew(); $('name').blur(); crewBox();
+  if (was === 'add') askBeach(`Where does ${n} surf?`, first); else settle(first);
 }
-function skipName() { if (asking === 'first') { if (!me()) { crew.list.push({ name: '', beach: state.beach, rider: state.rider }); crew.on = 0; } saveCrew(); crewBox(); } asking = null; closeHello(); }
-function switchTo(i) { if (!crew.list[i]) return; crew.on = i; saveCrew(); useChoices(); state.hour = null; if (state.data) render(); crewBox(); location.hash = 'surf'; hello(false); }
+/* a name is in: show their beach, or ask for one */
+function settle(first) {
+  if (!state.beach) { askBeach(me() && me().name ? `Where do you surf, ${me().name}?` : 'Where do you surf?', first); return; }
+  state.hour = null; if (inData(state.beach)) render(); else load(); if (location.hash) location.hash = 'surf'; hello(first);
+}
+function askBeach(title, first) {
+  asking = 'beach'; $('nameForm').hidden = true;
+  findBeach({ title, must: !state.beach, mine: [], spot: null, done(spot) { asking = null; if (spot) choose(spot, { fresh: true }); else keepChoices(); if (location.hash) location.hash = 'surf'; hello(first); } });
+}
+const changeBeach = () => findBeach({ title: 'Pick a beach', mine: !spotNow() || mine.some(s => s.id === state.beach) ? mine : [spotNow(), ...mine], spot: spotNow(), done(spot) { if (spot) { choose(spot, { fresh: true }); location.hash && location.hash !== '#surf' ? location.hash = 'surf' : window.scrollTo(0, 0); } }, drop(id) { mine = mine.filter(s => s.id !== id); saveMine(); return mine; } });
+function refix(face) {   // the map had this beach facing the wrong way
+  const old = spotNow(); findBeach({ title: old.name, mine, spot: old, fix: old, done(spot) {
+    if (!spot || spot.id === old.id) return;
+    mine = mine.filter(s => s.id !== old.id); for (const p of crew.list) if (p.beach === old.id) p.beach = spot.id;
+    if (state.tune[old.id]) { state.tune[spot.id] = state.tune[old.id]; delete state.tune[old.id]; store.set('tune', state.tune); }
+    const told = state.alerts && state.alerts.beach === old.id; choose(spot, { fresh: true });
+    if (told) { state.alerts = { ...state.alerts, beach: spot.id }; saveAlerts(true).catch(() => { }); }
+  } });
+}
+function skipName() {
+  const was = asking; asking = null; if (was !== 'first') { closeHello(); return; }
+  if (!me()) { if (state.guest) { remember(state.guest); state.guest = null; } crew.list.push({ name: '', beach: state.beach, rider: state.rider }); crew.on = 0; } saveCrew(); crewBox();
+  if (state.beach) closeHello(); else settle(true);
+}
+function switchTo(i) { if (!crew.list[i]) return; crew.on = i; saveCrew(); state.beach = null; useChoices(); crewBox(); settle(false); }
 
+/* the beach name up top, made to fit */
+function nameTop() {
+  const el = $('beachName'), s = spotNow(); el.textContent = s ? s.name : 'SurfNod'; $('beachBtn').setAttribute('aria-label', s ? `Change beach. Now ${s.name}` : 'Pick a beach');
+  const text = document.createRange(); text.selectNodeContents(el); el.style.overflow = 'visible'; el.className = '';
+  for (const c of ['m', 's', 'xs']) if (text.getBoundingClientRect().width > el.getBoundingClientRect().width + .02) el.className = c;
+  el.style.overflow = '';
+}
+const screen = on => { for (const id of ['app', 'days', 'tabs']) $(id).hidden = !on; $('msg').hidden = on; };
+function noForecast() {
+  if (!asking) closeHello(); screen(false); $('retry').hidden = true; $('elsewhere').hidden = false;
+  $('msgText').textContent = `There’s no wave forecast for ${spotNow().name}. It’s probably too sheltered from the ocean.`;
+}
 function fail() {
   if (!asking) closeHello();
-  if (state.data) { state.saved = true; render(); return; }
-  for (const id of ['app', 'days', 'tabs']) $(id).hidden = true; $('msg').hidden = false;
+  if (inData(state.beach)) { state.saved = true; render(); return; }
+  nameTop(); screen(false); $('elsewhere').hidden = !spotNow();
   $('msgText').textContent = window.self !== window.top ? 'This preview can’t reach the forecast. Open the app from its own web address to see live numbers.' : 'The forecast didn’t load. Check your internet and try again.';
   $('retry').hidden = false;
 }
-async function load(force) {
-  if (state.busy) return;
+async function load(force, spots) {
+  const spot = spotNow(); if (!spot || (state.busy && !spots)) return;
   loadWarnings();
-  const old = state.data || store.get('data'), nowDate = sydneyNow().date;
-  if (goodData(old) && old.at && old.wx[0].daily.time.some(t => t >= nowDate)) { state.data = old; state.saved = false; render(); sayHello(); if (!force && Date.now() - old.at < 30 * 60e3) return; }
+  const old = state.data || store.get('data'), nowDate = nowIn(spot.tz).date, usable = goodData(old) && old.at && old.wx[0].daily.time.some(t => t >= nowDate);
+  if (usable && old.spots.some(s => s.id === spot.id)) { state.data = old; state.saved = false; render(); sayHello(); if (!force && Date.now() - old.at < 30 * 60e3) return; }
+  const list = spots || (usable && inData(spot.id) ? old.spots.map(s => known(s.id) || s) : group(spot)), job = state.job = (state.job || 0) + 1;   // a newer pick beats an older one
   state.busy = true; $('refresh').disabled = true; $('refresh').textContent = 'Loading…';
-  if (!state.data) { $('msg').hidden = false; $('retry').hidden = true; $('msgText').textContent = 'Checking the swell…'; }
-  try { state.data = await fetchAll(); state.saved = false; store.set('data', state.data); render(); sayHello(); }
-  catch (e) { console.warn(e); fail(); }
-  finally { state.busy = false; $('refresh').disabled = false; $('refresh').textContent = 'Refresh'; }
+  if (!inData(spot.id)) { state.built = null; nameTop(); screen(false); $('retry').hidden = $('elsewhere').hidden = true; $('msgText').textContent = `Checking the swell at ${spot.name}…`; }
+  try { const d = await fetchAll(list); if (job !== state.job) return; state.data = d; state.saved = false; store.set('data', d); render(); sayHello(); }
+  catch (e) { if (job === state.job) { console.warn(e); fail(); } }
+  finally { if (job === state.job) { state.busy = false; $('refresh').disabled = false; $('refresh').textContent = 'Refresh'; } }
 }
 
 function start() {
-  $('beach').innerHTML = SPOTS.map(s => `<option value="${s.id}">${s.name}${s.place === s.name ? '' : ', ' + s.place}</option>`).join('');
-  $('beach').addEventListener('change', e => { state.beach = e.target.value; keepChoices(); state.hour = null; render(); });
+  setupFind(); for (const id of ['beachBtn', 'moreBeaches', 'elsewhere']) $(id).addEventListener('click', changeBeach); $('faceFix').addEventListener('click', refix);
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.rider) { state.rider = b.dataset.rider; keepChoices(); render(); return; }
-    if (b.dataset.beach) { state.beach = b.dataset.beach; keepChoices(); if (b.dataset.date) state.date = b.dataset.date; state.hour = null; render(); if (location.hash && location.hash !== '#surf') location.hash = 'surf'; else window.scrollTo(0, 0); return; }
+    if (b.dataset.beach) { choose(lookup(b.dataset.beach) || state.data.spots.find(q => q.id === b.dataset.beach), { date: b.dataset.date }); if (location.hash && location.hash !== '#surf') location.hash = 'surf'; else window.scrollTo(0, 0); return; }
     if (b.dataset.date) { state.date = b.dataset.date; state.hour = null; render(); const c = $('days').querySelector('[aria-pressed=true]'); if (c) { c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } return; }
     if (b.dataset.who) { switchTo(+b.dataset.who); return; }
     if (b.id === 'earlier') { showOld = !showOld; hourRows(); return; }
@@ -408,17 +472,22 @@ function start() {
   $('share').addEventListener('click', share);
   addEventListener('hashchange', tab); tab();
   $('refresh').addEventListener('click', () => load(true)); $('retry').addEventListener('click', () => load(true));
-  let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; if (state.built) { dayBars(); tideChart(); } } });
+  let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; nameTop(); if (state.built) { dayBars(); tideChart(); } } });
   document.addEventListener('visibilitychange', () => { roll(); if (!document.hidden) load(false); });
   still.addEventListener('change', roll);
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.self === window.top) navigator.serviceWorker.register('./sw.js').catch(() => { });
   $('nameForm').addEventListener('submit', saveName); $('nameSkip').addEventListener('click', skipName); $('hi').addEventListener('click', closeHello);
   $('addName').addEventListener('click', () => askName('add')); $('editName').addEventListener('click', () => askName('edit'));
-  $('dropName').addEventListener('click', () => { const n = me().name || 'them'; crew.list.splice(crew.on, 1); crew.on = 0; saveCrew(); useChoices(); state.hour = null; if (state.data) render(); crewBox(); say(`Removed ${n}.`); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hello').hidden) asking ? skipName() : closeHello(); });
+  $('dropName').addEventListener('click', () => { const n = me().name || 'them'; crew.list.splice(crew.on, 1); crew.on = 0; saveCrew(); useChoices(); state.hour = null; if (inData(state.beach)) render(); else load(); crewBox(); say(`Removed ${n}.`); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('hello').hidden && !$('find').open) asking ? skipName() : closeHello(); });
   crewBox(); setupInstall({ store, say, onClose() { if (!me() && !asking) askName('first'); } });
-  if (link.has('install')) { history.replaceState(null, '', location.pathname + location.hash); if (!installed()) { guided = true; openGuide('samsung'); load(false); return; } }   // sent over from Samsung Internet
-  if (!me()) askName('first'); else if (!link.get('date')) hello(false);
-  load(false);
+  nameTop(); if (document.fonts) document.fonts.load('23px Bowlby').then(nameTop).catch(() => { });   // measure again once the lettering is in
+  if (link.has('install')) { history.replaceState(null, '', location.pathname + location.hash); if (!installed()) { guided = true; openGuide('samsung'); load(); return; } }   // sent over from Samsung Internet
+  const shared = readId(link.get('beach')) && !lookup(link.get('beach'));
+  if (shared) fromLink(link.get('beach'), label(link.get('n'), 'A mate’s beach')).then(q => { if (q) { state.guest = q; state.beach = q.id; state.hour = null; } }).catch(() => { }).then(begin); else begin();
+}
+function begin() {
+  if (!me()) askName('first'); else if (!state.beach) settle(true); else if (!link.get('date')) hello(false);
+  load();
 }
 start();

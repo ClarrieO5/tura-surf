@@ -8,9 +8,10 @@ const HELLO = {
 };
 /* {b} beach, {t} best time, {r} rating, {d} next good day, {dr} its rating */
 const LINES = {
-  first: ['Welcome to Tura Surf. Tap a day to see its surf, and slide along the bars to change the time.'],
+  first: ['Welcome to SurfNod. Tap a day to see its surf, slide along the bars to change the time, and tap the beach name to go somewhere else.'],
   danger: ['It’s rough at {b} today. Stay dry and stay off the rocks.', 'Not a day for the water at {b}.', 'The ocean’s in a mood today. Leave it be.', 'Too wild at {b} today. Watch it from the car park.', 'Best spot today is the couch.'],
-  warn: ['BOM has a surf warning out. Read it before you go anywhere near the water.', 'There’s a BOM surf warning today. Check that first.', 'Heads up, BOM has a surf warning out for NSW.'],
+  warn: ['BOM has a surf warning out. Read it before you go anywhere near the water.', 'There’s a BOM surf warning today. Check that first.', 'Heads up, BOM has a surf warning out for {s}.'],
+  croc: ['Crocs can be in the water at {b}. Only get in where the signs say it’s safe.', 'It’s croc country at {b}. Look, don’t paddle, unless it’s a marked safe spot.', 'Check the croc signs at {b} before anything else.'],
   great: ['{b} looks cracking today. Best from {t}.', 'Today’s a {r} at {b}. Get in from {t}.', 'Wax up. {b} is firing from {t}.', 'This is the one. {b}, {t}.', 'Drop everything. {b} is a {r} from {t}.', 'Today could be special. Aim for {t}.'],
   good: ['{b} looks good today. Best from {t}.', 'Worth a paddle today. Go from {t}.', 'Some fun ones at {b} from {t}.', 'A solid {r} at {b}. Best from {t}.', 'Grab your board. {t} is the pick.'],
   okay: ['{b} is okay today. Your best shot is {t}.', 'Not perfect, but {t} could be fun.', 'A so-so day. Try {t}.', 'You’ll find a few at {b} from {t}.', 'It’s a {r} today. Go for a splash from {t}.'],
@@ -29,7 +30,7 @@ export function greet(o, rnd = Math.random) {
   const hello = o.first ? HELLO.any[0] : pick(rnd() < .4 ? HELLO[part] : HELLO.any, last[0], rnd);
   let line = o.first ? LINES.first[0] : o.state ? pick(LINES[o.state], last[1], rnd) : '', extra = '';
   if (!o.first && o.next && ['danger', 'poor', 'later'].includes(o.state)) extra = ' ' + pick(LINES.next, last[2], rnd);
-  const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => ({ n: o.name, b: o.beach, t: o.span, r: o.rating, d: o.next && o.next.day, dr: o.next && o.next.rating })[k]);
+  const fill = s => s.replace(/\{(\w+)\}/g, (_, k) => ({ n: o.name, s: o.st || 'this state', b: o.beach, t: o.span, r: o.rating, d: o.next && o.next.day, dr: o.next && o.next.rating })[k]);
   // no name given: drop it neatly
   const hi = o.name ? fill(hello) : hello.replace(/,? \{n\}/, '');
   return { hi, line: fill(line + extra), used: [hello, line, extra.trim()] };

@@ -3,22 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tura Surf</title>
-<meta name="description" content="Best and worst surf times, waves, temperatures, sharks and whales from Bermagui to Eden.">
+<title>SurfNod</title>
+<meta name="description" content="Best and worst surf times, waves, water temperature, sharks and whales for any beach in Australia.">
 <meta name="theme-color" content="#07202A" id="theme">
 <meta name="color-scheme" content="dark">
 <link rel="preload" href="fonts/bowlby-one.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="model.js">
 <link rel="modulepreload" href="scene3d.js">
-<meta property="og:title" content="Tura Surf">
-<meta property="og:description" content="Best and worst surf times from Bermagui to Eden.">
+<link rel="modulepreload" href="find.js">
+<link rel="modulepreload" href="beaches.js">
+<link rel="modulepreload" href="coast.js">
+<meta property="og:title" content="SurfNod">
+<meta property="og:description" content="Best and worst surf times for any beach in Australia.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tura Surf">
+<meta name="apple-mobile-web-app-title" content="SurfNod">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -26,7 +29,7 @@
 <div class="hello" id="hello" role="dialog" aria-modal="true" aria-labelledby="ask" hidden>
   <img src="welcome.webp" alt="" width="900" height="1600">
   <form id="nameForm" hidden autocomplete="on">
-    <p class="brand">Tura Surf</p>
+    <p class="brand">SurfNod</p>
     <label for="name" id="ask">What’s your name?</label>
     <input id="name" name="given-name" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
     <p class="tiny">Your name stays on this phone.</p>
@@ -36,22 +39,27 @@
   <button class="hi" id="hi" hidden><span class="hi1" id="hi1"></span><span class="hi2" id="hi2" aria-live="polite"></span></button>
 </div>
 <dialog class="inst" id="inst" aria-labelledby="instTitle">
-  <div class="head"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="instTitle" tabindex="-1" autofocus>Put Tura Surf on your phone</h2><p>It opens like any other app, works with no signal and can tell you when the surf’s good.</p></div></div>
+  <div class="head"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="instTitle" tabindex="-1" autofocus>Put SurfNod on your phone</h2><p>It opens like any other app, works with no signal and can tell you when the surf’s good.</p></div></div>
   <div class="rider two" id="instPick" role="group" aria-label="Choose your phone"><button type="button" data-phone="iphone" aria-pressed="false">iPhone</button><button type="button" data-phone="samsung" aria-pressed="false">Samsung</button></div>
   <ol id="instSteps"></ol>
-  <button class="btn wide" type="button" id="instNow" hidden>Install Tura Surf</button>
+  <button class="btn wide" type="button" id="instNow" hidden>Install SurfNod</button>
   <p class="soft" id="instNote"></p>
   <button class="link" type="button" id="instClose">Not now</button>
 </dialog>
+<dialog class="inst find" id="find" aria-labelledby="findTitle">
+  <div class="fhead"><h2 id="findTitle" tabindex="-1" autofocus>Where do you surf?</h2><button class="shut" type="button" id="findClose" aria-label="Close"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+  <form id="findForm" autocomplete="off"><input id="q" type="search" maxlength="60" placeholder="Beach, suburb or town" aria-label="Search for a beach in Australia" spellcheck="false" enterkeyhint="search"><div id="found"></div></form>
+  <div id="facing" hidden><p class="soft" id="facingNote" hidden></p><p>Standing on the sand, which way do you look out to sea?</p><div class="rose" id="rose" role="group" aria-label="Direction the beach faces"></div><p class="says" id="facingSays" aria-live="polite"></p><button class="btn wide" type="button" id="facingGo">Use this beach</button><button class="link" type="button" id="facingBack">Back</button></div>
+</dialog>
 <header class="top" id="top">
   <div class="bar">
-    <div class="beach"><p class="yo" id="yo" hidden></p><h1 id="beachName">Tura Beach</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><select id="beach" aria-label="Choose a beach"></select></div>
+    <div class="beach"><p class="yo" id="yo" hidden></p><h1 id="beachName">SurfNod</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><button id="beachBtn" aria-haspopup="dialog" aria-label="Pick a beach"></button></div>
     <div class="rider" role="group" aria-label="Rate the surf for"><button data-rider="beginner" aria-pressed="true">Beginner</button><button data-rider="confident" aria-pressed="false">Confident</button></div>
   </div>
   <div class="days" id="days" role="group" aria-label="Choose a day" hidden></div>
 </header>
 
-<div class="msg" id="msg"><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button></div>
+<div class="msg" id="msg"><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button><button class="line" id="elsewhere" hidden>Pick another beach</button></div>
 
 <main id="app" hidden>
   <p class="stale" id="stale" hidden>No connection. This is the last forecast you loaded, so it may have changed.</p>
@@ -64,10 +72,13 @@
     </div>
     <div class="time pad"><div id="line" role="slider" tabindex="0" aria-label="Time of day"></div></div>
     <dl class="stats" id="stats"></dl>
+    <div class="tropic" id="tropic" hidden></div>
     <div class="picks pad" id="picks"></div>
     <div class="pad stack">
       <div class="fix" id="tune" hidden><div id="tuneAsk"><p>At the beach? The real waves are…</p><div class="trio"><button data-tune="-10">Smaller</button><button data-tune="0" id="tuneOk">Spot on</button><button data-tune="10">Bigger</button></div></div><p id="tuneText"></p><button class="link" id="tuneReset" hidden>Undo</button></div>
       <p class="patrol" id="patrol"></p>
+      <p class="soft" id="clockNote" hidden></p>
+      <div class="facebox" id="faceBox" hidden><p id="faceText"></p><button class="link" id="faceFix">Wrong way? Fix it</button></div>
       <button class="btn wide" id="share">Send this to a mate</button>
     </div>
   </section>
@@ -82,32 +93,34 @@
   <section data-tab="beaches" hidden>
     <div class="pad"><h2 id="coastTitle"></h2><div id="lead"></div></div>
     <ul class="coast" id="coast"></ul>
-    <div class="pad"><h2>This week</h2><div class="week" id="week"></div></div>
+    <div class="pad"><h2>This week</h2><div class="week" id="week"></div><button class="line wide" id="moreBeaches">Find another beach</button></div>
   </section>
 
   <section data-tab="wild" hidden>
     <div class="pad wild">
-      <div><div class="pic"><img src="shark.webp" alt="A shark cruising just under the surface, fin above the water" width="1200" height="720" loading="lazy"><div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p></div></div><div class="meter" id="sharkMeter" role="img"></div><ul class="why" id="sharkWhy"></ul><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" href="https://www.sharksmart.nsw.gov.au/shark-activity" target="_blank" rel="noopener">See live shark alerts</a></div>
-      <div><div class="pic"><img src="whale.webp" alt="A humpback whale leaping at sunset" width="1200" height="720" loading="lazy"><div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p></div></div><div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="soft">Good lookouts: Tathra Headland and Eden Rotary Lookout.</p></div>
+      <div><div class="pic"><img src="shark.webp" alt="A shark cruising just under the surface, fin above the water" width="1200" height="720" loading="lazy"><div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p></div></div><div class="meter" id="sharkMeter" role="img"></div><ul class="why" id="sharkWhy"></ul><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" id="sharkGo" href="https://beachsafe.org.au/" target="_blank" rel="noopener"></a></div>
+      <div><div class="pic"><img src="whale.webp" alt="A humpback whale leaping at sunset" width="1200" height="720" loading="lazy"><div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p></div></div><div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="soft" id="lookouts"></p></div>
     </div>
   </section>
 
   <section data-tab="more" hidden>
     <div class="pad stack">
-      <div id="getApp"><h2>Put it on your phone</h2><p class="soft">Open Tura Surf like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
+      <div id="getApp"><h2>Put it on your phone</h2><p class="soft">Open SurfNod like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
       <div class="who"><h2>Who’s surfing?</h2><p class="soft">Each person keeps their own beach and level.</p><div class="names" id="names"></div><div class="duo"><button class="line" id="addName">Add a mate</button><button class="line" id="editName">Change name</button></div><button class="link" id="dropName" hidden></button></div>
       <div class="alert"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Okay or better</option><option value="6" selected>Good or better</option><option value="8">Cracking only</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
       <div class="fold">
         <details><summary>What the colours mean</summary><div class="body"><ul class="key"><li><b class="pill p5">8+</b>Cracking</li><li><b class="pill p4">6–8</b>Good</li><li><b class="pill p3">4–6</b>Okay</li><li><b class="pill p2">2–4</b>Poor</li><li><b class="pill p1">0–2</b>Not worth it, or not safe</li></ul></div></details>
         <details><summary>How the rating works</summary><div class="body">
           <p>Wave size counts most, then wind, then the gap between waves, then tide. Beginner likes waves from knee to waist high. Confident likes chest high to a bit overhead.</p>
-          <p>Wave size is an estimate for the beach. It takes the forecast out at sea and adjusts it for which way each beach faces and how sheltered it is. Sandbanks move, so the real thing can be bigger or smaller.</p>
-          <p>Best and worst times leave out the hour after sunrise and the hour before sunset, because SharkSmart says to stay out of the water at dawn and dusk.</p>
+          <p>Wave size is an estimate for the beach. It takes the forecast out at sea and adjusts it for which way the beach faces and what shelters it. Sandbanks move, so the real thing can be bigger or smaller.</p>
+          <p>The direction of well-known beaches was set by hand. For anywhere else, the app works it out from a map of the coast, and you can fix it if it’s wrong.</p>
+          <p>Best and worst times leave out the hour after sunrise and the hour before sunset, because shark safety advice says to stay out of the water at dawn and dusk.</p>
           <p>Storms, strong gusts (45 km/h for beginners, 60 for confident) and waves too big for your level drop the rating to 2 or less.</p></div></details>
         <details><summary>Where the numbers come from</summary><div class="body">
           <p>Waves, tide, water temperature, wind and weather are from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), which uses models from Météo-France, Copernicus and national weather services.</p>
           <p>The tide is a computer estimate. Use an official tide table for rock fishing or boating.</p>
-          <p>Shark advice is based on NSW SharkSmart. Whale seasons are from Sapphire Coast tourism. Beach details are from Surf Life Saving Beachsafe. Warnings link to the Bureau of Meteorology. None of them made or checked this app.</p></div></details>
+          <p>Shark, croc and stinger advice is based on state government websites. Whale seasons are a guide from tourism and wildlife websites. Beach details link to Surf Life Saving Beachsafe, and warnings link to the Bureau of Meteorology. None of them made or checked this app.</p>
+          <p>Place names are from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> through Open-Meteo (CC BY 4.0). The map of the coast is from <a href="https://www.soest.hawaii.edu/pwessel/gshhg/" target="_blank" rel="noopener">GSHHG</a> (LGPL).</p></div></details>
       </div>
       <div><p class="soft" id="updated"></p><button class="btn wide" id="refresh">Refresh</button></div>
       <p class="soft">A forecast can be wrong. Look at the water first, and swim between the flags. <a href="privacy.html">Privacy</a></p>

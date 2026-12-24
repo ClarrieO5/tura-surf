@@ -18,8 +18,8 @@ main,.bar,.days{max-width:640px;margin-inline:auto}
 .stack{display:grid;gap:22px;padding-top:22px;padding-bottom:18px}
 
 /* a key: lit from above, with a side you can press down */
-.key3,.line,.names button,.pick,.trio button,.lead,.coast button,.fold summary,.stat{position:relative;background:linear-gradient(180deg,#1A4B59,#0D333F);border-radius:18px;box-shadow:inset 0 1.500px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(0,0,0,.25),0 4px 0 var(--under),0 10px 20px rgba(0,0,0,.30);transition:transform .09s,box-shadow .09s}
-button.pick:active,.line:active,.names button:active,.trio button:active,button.lead:active,.coast button:active,.fold summary:active{transform:translateY(4px);box-shadow:inset 0 1.500px 0 rgba(255,255,255,.14),0 0 0 var(--under),0 3px 8px rgba(0,0,0,.4)}
+.key3,.line,.names button,.rows li>button:first-child,.rose button,.pick,.trio button,.lead,.coast button,.fold summary,.stat{position:relative;background:linear-gradient(180deg,#1A4B59,#0D333F);border-radius:18px;box-shadow:inset 0 1.500px 0 rgba(255,255,255,.20),inset 0 -1px 0 rgba(0,0,0,.25),0 4px 0 var(--under),0 10px 20px rgba(0,0,0,.30);transition:transform .09s,box-shadow .09s}
+button.pick:active,.line:active,.names button:active,.rows li>button:first-child:active,.rose button:active,.trio button:active,button.lead:active,.coast button:active,.fold summary:active{transform:translateY(4px);box-shadow:inset 0 1.500px 0 rgba(255,255,255,.14),0 0 0 var(--under),0 3px 8px rgba(0,0,0,.4)}
 .btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;min-height:56px;padding:10px 20px;border-radius:20px;color:#042027;font-weight:750;font-size:18px;text-decoration:none;background:radial-gradient(120% 90% at 50% -20%,rgba(255,255,255,.75),rgba(255,255,255,0) 60%),linear-gradient(180deg,#4FEBDC,#16AEB4);box-shadow:inset 0 2px 0 rgba(255,255,255,.65),inset 0 -3px 0 rgba(0,55,65,.28),0 6px 0 #0A6670,0 14px 26px rgba(22,174,180,.30);transition:transform .09s,box-shadow .09s;margin-bottom:6px}
 .btn:active{transform:translateY(5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 1px 0 #0A6670,0 4px 10px rgba(22,174,180,.3)}
 .btn.wide{width:100%}.btn:disabled{filter:saturate(.3) brightness(.8)}
@@ -31,12 +31,12 @@ button.pick:active,.line:active,.names button:active,.trio button:active,button.
 /* top: the sky carries on up behind the beach name and the days */
 .top{position:sticky;top:0;z-index:3;background:var(--sky);background:color-mix(in srgb,var(--sky) 98.5%,transparent);/* not quite solid: a solid bar over the 3D picture made Chrome cut its bottom off */padding-top:env(safe-area-inset-top);transition:background .5s}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px 8px 16px}
-.beach{position:relative;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:start;align-content:center;gap:2px 8px;min-height:52px;padding-block:2px}
+.beach{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,auto) auto;align-items:center;justify-content:start;align-content:center;gap:2px 8px;min-height:52px;padding-block:2px}
 .yo{grid-column:1/-1;font-size:15px;font-weight:650;line-height:1.2;color:var(--aqua);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.beach h1{font:400 23px/1.25 Bowlby,Hanken,sans-serif;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.beach h1{font:400 23px/1.25 Bowlby,Hanken,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .beach svg{color:var(--aqua);flex:none}
-.beach select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;color:var(--text);background:var(--panel)}
-.beach:focus-within{outline:3px solid var(--aqua);outline-offset:2px;border-radius:8px}
+.beach button{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.beach:has(:focus-visible){outline:3px solid var(--aqua);outline-offset:2px;border-radius:8px}
 .rider{display:flex;flex:none;border-radius:16px;background:rgba(0,0,0,.42);padding:4px;box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.10)}
 .rider button{min-height:42px;padding:0 11px;white-space:nowrap;font-size:15px;font-weight:650;border-radius:12px;color:var(--soft)}
 .rider button[aria-pressed=true]{color:#042027;font-weight:750;background:linear-gradient(180deg,#7CF3E8,#25BFC0);box-shadow:inset 0 1.500px 0 rgba(255,255,255,.7),0 2px 0 #0A6670,0 4px 10px rgba(0,0,0,.4)}
@@ -176,7 +176,7 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 .line,.names button{min-height:52px;padding:8px 16px;border-radius:16px;font-weight:700;line-height:1.25;text-align:center}
 .who .soft{margin-top:4px}.names{display:flex;flex-wrap:wrap;gap:11px;margin:14px 0 18px}
 .names button{max-width:100%;overflow-wrap:anywhere}
-.names button[aria-pressed=true]{color:#042027;background:radial-gradient(120% 90% at 50% -20%,rgba(255,255,255,.7),rgba(255,255,255,0) 60%),linear-gradient(180deg,#5BEEDF,#19B2B7);box-shadow:inset 0 1.500px 0 rgba(255,255,255,.7),0 4px 0 #0A6670,0 10px 20px rgba(22,174,180,.3)}
+.names button[aria-pressed=true],.rose button[aria-pressed=true]{color:#042027;background:radial-gradient(120% 90% at 50% -20%,rgba(255,255,255,.7),rgba(255,255,255,0) 60%),linear-gradient(180deg,#5BEEDF,#19B2B7);box-shadow:inset 0 1.500px 0 rgba(255,255,255,.7),0 4px 0 #0A6670,0 10px 20px rgba(22,174,180,.3)}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:4px}
 
 /* hello screen */
@@ -221,3 +221,24 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 #instNote{font-size:15px;line-height:1.4}#instClose{justify-self:center;padding:0 22px}#getApp .btn{margin-top:10px}
 @media(max-width:385px){.beach h1{font-size:20px}.rider button{padding:0 8px;font-size:14px}.pick .t{font-size:21px}.stats{gap:10px;padding-inline:12px}.stat{grid-template-columns:40px 1fr;column-gap:9px;padding-inline:9px 6px}.orb{width:40px;height:40px;border-radius:14px}.stat dd{font-size:25px}.stat small{font-size:14.500px}.pad{padding-inline:12px}.coast{padding-inline:12px}.hrow{grid-template-columns:54px 56px 1fr 66px 36px;padding-inline:12px}.xtra{padding-inline:12px}.hud{inset-inline:14px}.tabs{inset-inline:8px}.tabs a{font-size:13px}}
 @media(max-width:345px){.names{gap:9px}.score{font-size:56px}.stats{grid-template-columns:1fr}}
+
+/* pick a beach */
+.beach h1.m{font-size:19px}.beach h1.s{font-size:16px}.beach h1.xs{font-size:14.500px;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.find{height:min(92vh,92dvh);align-content:start}.find[open]{grid-template-rows:auto 1fr}
+.fhead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px}.fhead h2{margin:0;font-size:25px;overflow-wrap:anywhere}
+.shut,.bin{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:var(--text);background:rgba(255,255,255,.10)}.bin{color:var(--soft)}
+.shut:active,.bin:active{background:rgba(255,255,255,.22)}
+#findForm{display:grid;align-content:start;gap:6px}#findForm[hidden],#facing[hidden]{display:none}
+#q{position:sticky;top:-22px;z-index:1;width:100%;min-width:0;min-height:58px;padding:0 18px;border:0;border-radius:18px;font:700 19px/1.2 Hanken,system-ui,sans-serif;color:var(--text);background:#04161D;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),0 0 0 2px rgba(255,255,255,.22);appearance:none}
+#q::placeholder{color:var(--soft);opacity:1;font-weight:600}#q:focus{outline:none;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),0 0 0 3px var(--aqua)}
+#found h3{margin:20px 0 10px;font-size:17px;font-weight:800;color:var(--soft)}#found .soft{margin:18px 2px}#found .names{margin:0}
+.rows{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}#found h3+.rows{margin-top:0}.rows li{display:flex;gap:8px;align-items:center}
+.rows li>button:first-child{flex:1;min-width:0;min-height:60px;padding:9px 16px;text-align:left}
+.rows b,.rows span{display:block;overflow-wrap:anywhere}.rows b{font-size:18px;font-weight:750;line-height:1.25}.rows span{font-size:15.500px;line-height:1.3;color:var(--soft)}
+.rows [aria-current=true]{outline:2px solid var(--aqua);outline-offset:-1px}
+#facing{display:grid;align-content:start;justify-items:center;gap:16px;text-align:center}#facing p{font-size:18px;line-height:1.4}#facing .btn{margin-top:4px}
+.rose{display:grid;grid-template-columns:repeat(3,76px);gap:12px}.rose>*{height:66px}.rose span{display:grid;place-items:center}
+.rose button{font-size:18px;font-weight:800;text-align:center}.says{font-weight:800}
+.tropic{margin:16px 16px 0;padding:14px 16px;border-radius:18px;display:grid;gap:10px;color:#FFF3D6;background:#5A2E0A;box-shadow:inset 0 0 0 2px #FFB648}.tropic p{font-size:16.500px;line-height:1.4}.tropic a{color:#FFD98F}
+.facebox p{font-size:16.500px;line-height:1.4;color:var(--soft)}#moreBeaches{margin-top:18px}.line.wide{width:100%}#elsewhere{margin-top:12px}
+@media(max-width:385px){.beach h1.m{font-size:17px}.beach h1.s{font-size:15px}.beach h1.xs{font-size:13.500px}.rose{grid-template-columns:repeat(3,68px)}}

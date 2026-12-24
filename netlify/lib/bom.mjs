@@ -1,8 +1,9 @@
-// Current BOM warnings that matter for this coast, from BOM's public RSS feed (free for non-commercial use,
-// must link straight to BOM: https://www.bom.gov.au/rss/).
-const FEED = "https://www.bom.gov.au/fwo/IDZ00054.warnings_nsw.xml";
+// Current BOM warnings that matter on the coast, from BOM's public RSS feeds (free for non-commercial use,
+// must link straight to BOM: https://www.bom.gov.au/rss/). One feed for each state.
+const FEEDS = { NSW: "IDZ00054.warnings_nsw", VIC: "IDZ00059.warnings_vic", QLD: "IDZ00056.warnings_qld", SA: "IDZ00057.warnings_sa", WA: "IDZ00060.warnings_wa", TAS: "IDZ00058.warnings_tas", NT: "IDZ00055.warnings_nt" };
+export const hasFeed = st => Object.hasOwn(FEEDS, st);
 const text = s => s.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
-const here = t => /\bsouth coast\b|new south wales$/i.test(t);
+const WIDE = /(new south wales|victoria|queensland|south australia|western australia|tasmania|northern territory)$/i;   // the whole state
 export function parseWarnings(xml) {
   const out = [];
   for (const [, item] of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
@@ -10,17 +11,16 @@ export function parseWarnings(xml) {
     const raw = get("title"), title = raw.replace(/^\d{2}\/\d{2}:\d{2}\s+[A-Z]+\s+/, "").replace(/\.$/, ""), link = get("link");
     if (/cancel/i.test(raw)) continue;
     const surf = /hazardous surf|damaging surf/i.test(title);
-    if (!(surf || /tsunami/i.test(title) || (/coastal hazard|severe weather|severe thunderstorm/i.test(title) && here(title)))) continue;
+    if (!surf && !/tsunami|coastal hazard|severe weather|severe thunderstorm|tropical cyclone/i.test(title)) continue;
     if (!/^https?:\/\/([a-z]+\.)?bom\.gov\.au\//.test(link)) continue;
-    const kind = title.split(/ (?:for|\()/)[0];
-    out.push({ title: (/\bsouth coast\b/i.test(title) ? kind + " for the South Coast" : title).slice(0, 120), url: link.replace(/^https?:\/\/reg\.bom\.gov\.au/, "https://www.bom.gov.au").replace(/^http:/, "https:"), issued: new Date(get("pubDate")).getTime() || null, surf });
+    out.push({ title: title.slice(0, 300), wide: WIDE.test(title) || /tsunami/i.test(title), url: link.replace(/^https?:\/\/reg\.bom\.gov\.au/, "https://www.bom.gov.au").replace(/^http:/, "https:"), issued: new Date(get("pubDate")).getTime() || null, surf });
   }
-  return out.sort((a, b) => b.surf - a.surf).slice(0, 5);
+  return out.sort((a, b) => b.surf - a.surf).slice(0, 12);
 }
-export async function currentWarnings(f = fetch) {
+export async function currentWarnings(st, f = fetch) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), 8000);
   try {
-    const r = await f(FEED, { signal: c.signal, headers: { "user-agent": "TuraSurf/2 (+https://github.com/ClarrieO5/tura-surf)", accept: "application/rss+xml, text/xml" } });
+    const r = await f(`https://www.bom.gov.au/fwo/${FEEDS[st]}.xml`, { signal: c.signal, headers: { "user-agent": "SurfNod/3 (+https://github.com/ClarrieO5/tura-surf)", accept: "application/rss+xml, text/xml" } });
     const xml = r.ok ? await r.text() : "";
     if (!/<rss/.test(xml)) throw new Error("BOM feed HTTP " + r.status);
     return parseWarnings(xml);

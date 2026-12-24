@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Tura Surf",
-  "short_name": "Tura Surf",
-  "description": "Best and worst surf times, waves, temperatures, sharks and whales from Bermagui to Eden.",
+  "name": "SurfNod",
+  "short_name": "SurfNod",
+  "description": "Best and worst surf times, waves, water temperature, sharks and whales for any beach in Australia.",
   "lang": "en-AU",
   "dir": "ltr",
   "start_url": "/",

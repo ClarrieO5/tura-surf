@@ -1,8 +1,8 @@
 {
-  "name": "tura-surf",
+  "name": "surfnod",
   "private": true,
   "type": "module",
-  "description": "Best and worst surf times from Bermagui to Eden",
+  "description": "Best and worst surf times for any beach in Australia",
   "dependencies": {
     "@netlify/blobs": "8.2.0"
   }

@@ -1,4 +1,4 @@
-# Putting Tura Surf on Google Play
+# Putting SurfNod on Google Play
 
 ## What you need
 - **An adult (18 or over)** to own the developer account. If that isn't you, a parent can own it and you can do the rest.
@@ -26,34 +26,35 @@ Open-Meteo's free forecast and BOM's warning feed are both for non-commercial us
 
 **App name** (30 letters max)
 
-Tura Surf: Sapphire Coast
+SurfNod: Surf Forecast
 
 **Short description** (80 max)
 
-Best and worst surf times, waves, wind, sharks and whales, Bermagui to Eden.
+Best and worst surf times, waves, wind and wildlife for any Aussie beach.
 
 **Full description**
 
 Know when to go in, and when to stay out.
 
-Tura Surf checks nine beaches from Bermagui to Eden and tells you the best and worst time to surf each day, with a rating out of 10.
+Pick any beach in Australia and SurfNod tells you the best and worst time to surf each day, with a rating out of 10.
 
 - Best and worst times for about a week ahead
 - Ratings for beginners or confident surfers
 - Wave size drawn to scale next to a person
 - Air and water temperature, wind, tide and UV, hour by hour
 - Shark and whale chances, with the reasons behind them
-- Current BOM warnings for the coast
+- Current BOM warnings for your stretch of coast
+- Croc and stinger reminders up north
 - A 6 pm message when tomorrow looks good
 - Opens with no signal, using the last forecast you loaded
 
-Beaches: Camel Rock, Cuttagee, Tathra, North Tura, Tura Beach, Short Point, Main Beach Merimbula, Pambula and Aslings Beach.
+About 150 well-known surf beaches are ready to go, from Snapper Rocks to Margaret River. Search for any other coastal town or suburb and the app works out its beach from a map.
 
 No ads. No account. No tracking.
 
 Please read: ratings, wave sizes and shark chances are estimates and can be wrong. Always look at the water first, swim between the flags, and follow lifeguards and official warnings.
 
-Tura Surf is an independent app. It is not made, checked or endorsed by the Bureau of Meteorology, NSW SharkSmart, Surf Life Saving or any government body.
+SurfNod is an independent app. It is not made, checked or endorsed by the Bureau of Meteorology, any state's SharkSmart program, Surf Life Saving or any government body.
 Forecast: https://open-meteo.com
 Warnings: https://www.bom.gov.au/weather-and-climate/warnings-and-alerts
 Shark advice: https://www.sharksmart.nsw.gov.au
@@ -80,7 +81,7 @@ Check each one against Google's wording when you fill it in.
 
 **Data safety**
 - Collects data: yes, only if someone turns on alerts.
-- Type: device or other IDs (the alert address and a random ID). Also the alert settings they picked.
+- Type: device or other IDs (the alert address and a random ID). Also the beach and alert settings they picked.
 - Why: app functionality. It is optional.
 - Shared with other companies for their own use: no.
 - Encrypted while being sent: yes.
@@ -91,4 +92,4 @@ Check each one against Google's wording when you fill it in.
 ---
 
 ## What about the Apple App Store?
-It costs US$99 a year, and Apple often knocks back apps that are mostly a website. iPhone users can already add Tura Surf to their Home Screen from Safari, and alerts work from there.
+It costs US$99 a year, and Apple often knocks back apps that are mostly a website. iPhone users can already add SurfNod to their Home Screen from Safari, and alerts work from there.

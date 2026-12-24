@@ -1,9 +1,10 @@
 // Beaches, ratings, sharks and whales. Used by the app and by the evening alerts.
-/* ---------- beaches, north to south ----------
+import LIST from './beaches.js';
+/* ---------- the Sapphire Coast, set by hand from Beachsafe's descriptions ----------
    sea   = offshore point used for waves, tide and water temperature
    face  = compass direction the beach looks out to
    open  = how much swell gets in from N, NE, E, SE, S, SW, W, NW (0 to 1).
-           Estimated from Beachsafe's beach descriptions. Change these to tune a beach. */
+           Change these to tune a beach. Other well-known beaches are in beaches.js, and coast.js works out the rest. */
 const SPOTS = [
   { id: 'camel', name: 'Camel Rock', place: 'Bermagui', lat: -36.380, lon: 150.070, sea: [-36.375, 150.208], face: 100, open: [.30, .75, .88, .88, .65, .20, .05, .08], patrol: 1, hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/bermagui/haywards' },
   { id: 'cuttagee', name: 'Cuttagee', place: 'Near Bermagui', lat: -36.490, lon: 150.055, sea: [-36.458, 150.208], face: 85, open: [.35, .80, .85, .75, .50, .15, .05, .10], river: 'Cuttagee Lake', hazard: 6, url: 'https://beachsafe.org.au/beach/nsw/bega-valley/cuttagee/cuttagee' },
@@ -15,8 +16,30 @@ const SPOTS = [
   { id: 'pambula', name: 'Pambula', place: 'Pambula Beach', lat: -36.940, lon: 149.908, sea: [-36.958, 150.125], face: 72, open: [.35, .78, .75, .50, .30, .10, .05, .10], river: 'the Pambula River', patrol: 1, hazard: 5, learn: 1, url: 'https://www.beachsafe.org.au/beach/nsw/bega-valley/pambula-beach/pambula' },
   { id: 'aslings', name: 'Aslings', place: 'Eden', lat: -37.055, lon: 149.908, sea: [-37.042, 150.125], face: 112, open: [.10, .30, .45, .75, .60, .20, .05, .05], river: 'Lake Curalo', patrol: 1, hazard: 5, url: 'https://www.beachsafe.org.au/beach/nsw/bega-valley/eden/aslings' }
 ];
-/* Humpback season on the Sapphire Coast, January to December, 0 (very low) to 4 (very high) */
-const WHALE = [0, 0, 0, 0, 1, 2, 2, 3, 4, 4, 3, 1];
+/* ---------- which state a bit of coast is in, and its clock ---------- */
+const CITY = { NSW: 'Sydney', VIC: 'Melbourne', QLD: 'Brisbane', SA: 'Adelaide', WA: 'Perth', TAS: 'Hobart', NT: 'Darwin' };
+const STATES = { NSW: 'New South Wales', VIC: 'Victoria', QLD: 'Queensland', SA: 'South Australia', WA: 'Western Australia', TAS: 'Tasmania', NT: 'Northern Territory' };
+function dress(s) {
+  const { lat, lon } = s, howe = lon > 155;
+  const st = s.st || (howe ? 'NSW' : lon < 129 ? 'WA' : lon < 138 && lat > -26 ? 'NT' : lat > -28.165 || (lat > -28.172 && lon < 153.549) ? 'QLD' : lon < 140.966 ? 'SA' : lat < -39.2 ? 'TAS' : lat < -37.505 ? 'VIC' : 'NSW');
+  return { ...s, st, tz: 'Australia/' + (howe ? 'Lord_Howe' : CITY[st]), city: howe ? 'Lord Howe Island' : CITY[st] };
+}
+const KNOWN = [...SPOTS, ...LIST.map(([id, name, place, st, lat, lon, face, open, sea, popular]) => ({ id, name, place, st, lat, lon, face, open, sea, popular }))].map(dress);
+const BY_ID = new Map(KNOWN.map(s => [s.id, s])), known = id => BY_ID.get(id) || null;
+const apart = (a, b) => Math.hypot((a.lat - b.lat) * 110.9, (a.lon - b.lon) * 111.32 * Math.cos((a.lat + b.lat) / 2 * Math.PI / 180));   // km
+const near = (spot, km, n) => KNOWN.filter(s => s.id !== spot.id).map(s => [apart(s, spot), s]).filter(q => q[0] <= km).sort((a, b) => a[0] - b[0]).slice(0, n).map(q => q[1]);
+/* A beach from a phone, a link or the alerts list. Anything odd is refused. A picked beach's id holds its position and direction. */
+const inOz = (lat, lon) => num(lat) && num(lon) && lat > -45 && lat < -8.5 && lon > 112 && lon < 160;
+const pickedId = s => `at_${Math.round(s.lat * 1e3)}_${Math.round(s.lon * 1e3)}_${Math.round(s.face)}`;
+const readId = id => { const m = /^at_(-\d{4,5})_(\d{6})_(\d{1,3})$/.exec(String(id)); return m && inOz(m[1] / 1e3, m[2] / 1e3) && +m[3] < 360 ? { lat: m[1] / 1e3, lon: m[2] / 1e3, face: +m[3] } : null; };
+const label = (s, or) => Array.from(String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N} '’().,&/-]/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 40).join('').trim() || or;
+function cleanSpot(o) {
+  if (!o || typeof o !== 'object') return null;
+  if (known(o.id)) return known(o.id);
+  const at = readId(o.id), sea = o.sea; if (!at || !Array.isArray(sea) || !inOz(sea[0], sea[1]) || apart(at, { lat: sea[0], lon: sea[1] }) > 30) return null;
+  if (!Array.isArray(o.open) || o.open.length !== 8 || !o.open.every(v => num(v) && v >= 0 && v <= 1)) return null;
+  return dress({ id: pickedId(at), name: label(o.name, 'My beach'), place: label(o.place, ''), ...at, open: o.open.map(Number), sea: [sea[0], sea[1]], picked: 1 });
+}
 const LEVEL = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -87,8 +110,8 @@ const windWord = k => k === 'offshore' ? 'Off the land' : k === 'onshore' ? 'Off
 const tier = r => r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : r < 8 ? 4 : 5;
 
 /* ---------- turn the forecast into days ---------- */
-function sydneyNow() {
-  const s = new Date().toLocaleString('sv-SE', { timeZone: 'Australia/Sydney' });
+function nowIn(tz) {
+  const s = new Date().toLocaleString('sv-SE', { timeZone: tz });
   return { date: s.slice(0, 10), hour: +s.slice(11, 13), min: +s.slice(14, 16) };
 }
 const dayOf = date => { const [y, m, d] = date.split('-').map(Number); return { name: DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d, m: m - 1 }; };
@@ -189,34 +212,95 @@ function shortWhy(w) {
 }
 
 /* ---------- sharks and whales ---------- */
+const SHARK_INFO = {
+  NSW: ['See live shark alerts', 'https://www.sharksmart.nsw.gov.au/shark-activity'], WA: ['See live shark alerts', 'https://www.sharksmart.com.au/'],
+  QLD: ['Read the shark safety tips', 'https://www.dpi.qld.gov.au/news-media/campaigns/sharksmart/education/tips'], VIC: ['Read the shark safety tips', 'https://vfa.vic.gov.au/education/shark-smart/featured'],
+  SA: ['Read the shark safety tips', 'https://pir.sa.gov.au/reducing-shark-risks']
+};
+const sharkInfo = spot => SHARK_INFO[spot.st] || ['Check this beach on Beachsafe', 'https://beachsafe.org.au/'];
 function shark(spot, h, day, month) {
   const reasons = []; let n = 2;
   if (h.hour < day.rise + 1 || h.hour + 1 > day.set - 1) { n++; reasons.push('It is close to sunrise or sunset, when some sharks are more active.'); }
-  if (month >= 4 && month <= 10) { n++; reasons.push('May to November is when white sharks are more common along NSW.'); }
-  const warm = num(h.sst) && Math.round(h.sst) >= 20 && (month >= 9 || month <= 4);
+  if (spot.st === 'NSW' && month >= 4 && month <= 10) { n++; reasons.push('May to November is when white sharks are more common along NSW.'); }
+  const bulls = ['NSW', 'QLD', 'NT', 'WA'].includes(spot.st), hot = num(h.sst) && Math.round(h.sst) >= 20, warm = bulls && hot && (month >= 9 || month <= 4 || spot.lat > -28.2);
   if (warm) { n++; reasons.push('The water is about 20° or warmer, which suits bull sharks.'); }
   const wet = h.rain24 >= 10;
   if (wet) { n++; reasons.push(`About ${Math.round(h.rain24)} mm of rain in the last day can make the water murky.`); }
   if (spot.river && (wet || warm)) { n++; reasons.push(`This beach is next to ${spot.river}, and river mouths attract sharks.`); }
   n = Math.min(5, n);
-  if (!reasons.length) reasons.push('Daylight, no heavy rain, and the water is under 20°.');
+  if (!reasons.length) reasons.push(hot ? 'Daylight and no heavy rain.' : 'Daylight, no heavy rain, and the water is under 20°.');
   return { n, label: ['', '', 'Low, never zero', 'Medium', 'High', 'Very high'][n], reasons };
 }
-function whale(h, month) {
-  const lvl = WHALE[month];
-  const season = lvl >= 3 ? 'Humpbacks are heading south with their calves.' : lvl === 2 ? 'Humpbacks are heading north, usually further out.' : lvl === 1 && month === 11 ? 'The main season finished in November. You might get a late one.' : lvl === 1 ? 'The first humpbacks are starting to pass, heading north.' : 'Humpbacks are down in Antarctica. The season starts around May.';
+/* Whale season by stretch of coast, January to December, 0 (very low) to 4 (very high). A guide from tourism and wildlife sites. */
+const WHALES = {
+  sapphire: [[0, 0, 0, 0, 1, 2, 2, 3, 4, 4, 3, 1], 'Tathra Headland and Eden Rotary Lookout'],
+  nsw: [[0, 0, 0, 0, 2, 4, 4, 3, 3, 3, 2, 0], 'Cape Byron Lighthouse and Cape Solander'],
+  seq: [[0, 0, 0, 0, 1, 3, 4, 4, 4, 3, 2, 0], 'Point Lookout on North Stradbroke Island'],
+  reef: [[0, 0, 0, 0, 0, 1, 3, 4, 3, 1, 0, 0], ''],
+  vic: [[0, 0, 0, 0, 1, 3, 4, 4, 3, 2, 1, 0], 'Logans Beach at Warrnambool'],
+  sa: [[0, 0, 0, 0, 1, 3, 4, 4, 3, 1, 0, 0], 'Encounter Bay near Victor Harbor'],
+  tas: [[0, 0, 0, 0, 2, 3, 3, 1, 3, 3, 3, 2], 'Great Oyster Bay on the east coast'],
+  waSouth: [[0, 0, 0, 0, 2, 3, 3, 3, 4, 4, 3, 1], 'Cape Naturaliste, Cape Leeuwin and Albany'],
+  waNorth: [[0, 0, 0, 0, 0, 2, 3, 4, 4, 3, 1, 0], ''],
+  nt: [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], '']
+};
+const whaleCoast = s => s.st === 'NSW' ? (s.lat < -35.9 ? 'sapphire' : 'nsw') : s.st === 'QLD' ? (s.lat < -24 ? 'seq' : 'reef') : s.st === 'WA' ? (s.lat < -31 ? 'waSouth' : 'waNorth') : { VIC: 'vic', SA: 'sa', TAS: 'tas' }[s.st] || 'nt';
+function whale(spot, h, month) {
+  const c = whaleCoast(spot), [year, lookouts] = WHALES[c], lvl = year[month], north = month < 7;
+  let season;
+  if (c === 'nt') season = 'Big whales are hardly ever seen this far north.';
+  else if (!lvl) season = `Whales are down near Antarctica. They start turning up here around ${MONTHS[year.findIndex(v => v)]}.`;
+  else if (c === 'sapphire') season = lvl >= 3 ? 'Humpbacks are heading south with their calves.' : lvl === 2 ? 'Humpbacks are heading north, usually further out.' : month === 11 ? 'The main season finished in November. You might get a late one.' : 'The first humpbacks are starting to pass, heading north.';
+  else if (c === 'vic' || c === 'sa') season = lvl >= 3 ? 'Southern right whales come in close to have their calves.' : north ? 'The first whales of the season are turning up.' : 'It is the end of the season. You might get a late one.';
+  else if (c === 'reef' || c === 'waNorth') season = lvl >= 3 ? 'Humpbacks come up to the warm water to have their calves.' : north ? 'The first humpbacks are arriving from the south.' : 'The last humpbacks are leaving for the south.';
+  else season = lvl === 1 ? (north ? 'The first humpbacks are starting to pass, heading north.' : 'It is the quiet end of the season. You might get a late one.') : north ? 'Humpbacks are heading north to have their calves.' : 'Humpbacks are heading south with their calves.';
   const rough = h.sea > 2 || h.wind > 28;
   const look = rough ? 'It is rough out there at this time, so anything would be hard to spot.' : h.wind < 14 && h.sea < 1.4 ? 'The sea is calm at this time, so a blow or splash would be easy to see.' : 'The sea is a bit bumpy at this time, so look for blows rather than fins.';
-  return { lvl, label: LEVEL[lvl], season, look };
+  return { lvl, label: LEVEL[lvl], season, look, year, lookouts };
+}
+/* crocodiles and stingers up north. Areas and months are from the Queensland, WA and NT governments. */
+function tropics(spot, month) {
+  const { st, lat } = spot, out = [], summer = month >= 10 || month <= 4;
+  if (st === 'NT' || (st === 'QLD' && lat > -23.96) || (st === 'WA' && lat > -24.9)) out.push({ kind: 'croc', title: 'Croc country', text: 'Crocodiles can be in the sea here, even with no sign up. Only get in at a marked safe swimming area.', link: { NT: 'https://becrocwise.nt.gov.au/', QLD: 'https://www.qld.gov.au/environment/plants-animals/animals/living-with/crocodiles/becrocwise', WA: 'https://exploreparks.dbca.wa.gov.au/node/209' }[st] });
+  if ((st === 'NT' && (summer || month === 9)) || (summer && ((st === 'QLD' && lat > -25.9) || (st === 'WA' && lat > -22.5)))) out.push({ kind: 'sting', title: 'Stinger season', text: `Box jellyfish and Irukandji are more likely from ${st === 'NT' ? 'October' : 'November'} to May. Wear a stinger suit, and call 000 if someone is badly stung.`, link: { NT: 'https://northernterritory.com/plan/useful-information/safety-information/wildlife', QLD: 'https://www.qld.gov.au/emergency/safety/recreation/dangerous-marine', WA: 'https://www.broome.wa.gov.au/Community/Recreation/Beaches/Tropical-Marine-Jellyfish/Stinger-Safety' }[st] });
+  return out;
+}
+
+/* ---------- which BOM warnings matter for a beach ---------- */
+const DISTRICT = {
+  NSW: s => s.lat > -29.8 ? 'Northern Rivers' : s.lat > -32.3 ? 'Mid North Coast' : s.lat > -33.15 ? 'Hunter' : s.lat > -34.15 ? 'Metropolitan' : s.lat > -35.1 ? 'Illawarra' : 'South Coast',
+  VIC: s => s.lon < 143.3 ? 'South West' : s.lon < 145.6 ? 'Central' : s.lon < 147.4 ? 'South Gippsland' : 'East Gippsland',
+  QLD: s => s.lat < -26.1 ? 'Southeast Coast' : s.lat < -24.4 ? 'Wide Bay' : s.lat < -22.2 ? 'Capricornia' : s.lat < -19.9 ? 'Central Coast' : s.lat < -18 ? 'Herbert' : s.lat < -15.5 ? 'North Tropical Coast' : 'Peninsula',
+  SA: s => s.lon > 139.6 ? 'Lower South East' : s.lon > 138.8 ? 'Upper South East' : s.lat < -35.55 && s.lon < 138.2 && s.lon > 136.4 ? 'Kangaroo Island' : s.lon > 138 ? 'Adelaide|Mount Lofty' : s.lon > 136.6 && s.lat > -35.4 ? 'Yorke Peninsula' : s.lon > 135 ? 'Eyre Peninsula' : 'West Coast',
+  WA: s => s.lat > -19.8 ? 'Kimberley' : s.lat > -22 ? 'Pilbara' : s.lat > -27 ? 'Gascoyne' : s.lat > -30.6 ? 'Central West' : s.lat > -32.8 ? 'Lower West|Perth' : s.lon < 116 ? 'South West' : s.lon < 120.5 ? 'South Coastal' : 'South East Coastal|Eucla',
+  TAS: s => s.lon < 144.4 ? 'King Island' : s.lon < 146 && s.lat < -41.2 ? 'Western' : s.lat > -40.6 ? 'Furneaux' : s.lat > -41.25 ? (s.lon < 146.3 ? 'North West' : 'Central North|North East') : s.lat > -42.4 ? 'East Coast' : 'South East',
+  NT: () => 'Darwin|Arnhem|Top End|Coast'
+};
+const inTitle = (w, spot) => (new RegExp('\\b(' + DISTRICT[spot.st](spot) + ')\\b', 'i').exec(w.title) || [])[1] || '';
+const affects = (w, spot) => !!(w.surf || w.wide || inTitle(w, spot));
+/* a warning in a few words: our district if it is named, otherwise the title with the state shortened */
+function brief(w, spot) {
+  const d = inTitle(w, spot); if (d && !w.wide) return `${w.title.split(/ (?:for|\()/)[0]} for ${d === 'Metropolitan' ? 'Sydney' : d}`;
+  const t = Object.entries(STATES).reduce((s, [k, v]) => s.replace(new RegExp(v + '$'), k), w.title); return t.length > 110 ? t.slice(0, t.lastIndexOf(' ', 104)).replace(/[,\s]+$/, '') + ' and more' : t;
 }
 
 /* ---------- where the forecast comes from ---------- */
 const SEA_VARS = 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction,wind_wave_height,wind_wave_period,wind_wave_direction,sea_surface_temperature,sea_level_height_msl';
 const WX_VARS = 'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index';
-const POINTS = [...new Map(SPOTS.map(s => [s.sea.join(), s.sea])).values()];
-const TZ = 'timezone=Australia%2FSydney&forecast_days=8';
-const SEA_URL = `https://marine-api.open-meteo.com/v1/marine?latitude=${POINTS.map(p => p[0])}&longitude=${POINTS.map(p => p[1])}&hourly=${SEA_VARS}&${TZ}`;
-const WX_URL = `https://api.open-meteo.com/v1/forecast?latitude=${SPOTS.map(s => s.lat)}&longitude=${SPOTS.map(s => s.lon)}&hourly=${WX_VARS}&daily=sunrise,sunset&past_days=1&${TZ}`;
+const OCEAN = s => s.sea.join() + s.tz;
+const oceans = spots => [...new Map(spots.map(s => [OCEAN(s), s])).values()];   // beaches close together share a point out at sea
+const sources = spots => {
+  const q = (list, lat, lon) => `latitude=${list.map(lat)}&longitude=${list.map(lon)}&timezone=${list.map(s => encodeURIComponent(s.tz))}&forecast_days=8`, sea = oceans(spots);
+  return [`https://marine-api.open-meteo.com/v1/marine?${q(sea, s => s.sea[0], s => s.sea[1])}&hourly=${SEA_VARS}`, `https://api.open-meteo.com/v1/forecast?${q(spots, s => s.lat, s => s.lon)}&hourly=${WX_VARS}&daily=sunrise,sunset&past_days=1`];
+};
+/* the same list in our own web address, for the shared copy */
+const MAX_SPOTS = 12;
+const spotQuery = spots => spots.map(s => [s.lat, s.lon, ...s.sea].join()).join('_');
+function readQuery(q) {
+  const rows = String(q || '').split('_'); if (rows.length > MAX_SPOTS) return null;
+  const out = rows.map(r => /^(-?\d{1,3}(\.\d{1,3})?,?){4}$/.test(r) ? r.split(',').map(Number) : []);
+  return out.every(v => v.length === 4 && inOz(v[0], v[1]) && inOz(v[2], v[3])) ? out.map(([lat, lon, a, b]) => dress({ lat, lon, sea: [a, b] })) : null;
+}
 async function getJSON(url, { f = fetch, ms = 12000, tries = 1 } = {}) {
   for (let n = 1; ; n++) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
@@ -225,18 +309,18 @@ async function getJSON(url, { f = fetch, ms = 12000, tries = 1 } = {}) {
     finally { clearTimeout(t); }
   }
 }
-async function openMeteo(opts) {
-  const [sea, wx] = (await Promise.all([getJSON(SEA_URL, opts), getJSON(WX_URL, opts)])).map(j => Array.isArray(j) ? j : [j]);
+async function openMeteo(spots, opts) {
+  const [sea, wx] = (await Promise.all(sources(spots).map(u => getJSON(u, opts)))).map(j => Array.isArray(j) ? j : [j]);
   return { at: Date.now(), sea, wx };
 }
-const goodData = d => !!d && Array.isArray(d.sea) && Array.isArray(d.wx) && d.sea.length === POINTS.length && d.wx.length === SPOTS.length && d.sea.every(s => s.hourly) && d.wx.every(w => w.hourly && w.daily);
-/* every beach, every day from today, with its best and worst times */
-function buildAll(data, rider, now, tune = {}) {
-  return SPOTS.map((s, i) => {
-    const sea = data.sea[POINTS.findIndex(p => p.join() === s.sea.join())];
-    const days = buildSpot(s, sea, data.wx[i], rider, tune[s.id] || 1).filter(d => d.date >= now.date);
+const goodData = (d, spots = d && d.spots) => !!d && Array.isArray(spots) && spots.length > 0 && Array.isArray(d.sea) && Array.isArray(d.wx) && d.sea.length === oceans(spots).length && d.wx.length === spots.length && d.sea.every(s => s.hourly) && d.wx.every(w => w.hourly && w.daily);
+/* every beach, every day from today, with its best and worst times. Each beach runs on its own clock. */
+function buildAll(data, rider, tune = {}, clockIn = nowIn) {
+  const pts = oceans(data.spots).map(OCEAN);
+  return data.spots.map((s, i) => {
+    const now = clockIn(s.tz), days = buildSpot(s, data.sea[pts.indexOf(OCEAN(s))], data.wx[i], rider, tune[s.id] || 1).filter(d => d.date >= now.date);
     for (const d of days) d.win = windows(d, d.date === now.date ? now.hour : 0);
     return { spot: s, days };
   });
 }
-export { shortSpan, suit, uvWord, gapWord, windWord, shortWhy, SPOTS, WHALE, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, sydneyNow, dayOf, why, shark, whale, getJSON, openMeteo, goodData, buildAll };
+export { shortSpan, suit, uvWord, gapWord, windWord, shortWhy, KNOWN, STATES, known, near, apart, dress, cleanSpot, pickedId, readId, label, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, nowIn, dayOf, why, shark, sharkInfo, whale, tropics, affects, brief, getJSON, openMeteo, goodData, spotQuery, readQuery, buildAll };
