@@ -111,3 +111,37 @@ export function wavePic(b, face, weather) {
   const m = k === 'storm' && (weather === 'clear' || !weather) ? 'cloud' : weather || 'clear', bg = sky(m, k === 'flat' || onSand ? 246 : x > 190 ? 74 : 262), plants = k === 'chop' || k === 'storm' ? '' : weed(302, 121, 1) + weed(114, 117, .7), floor = k === 'chop' || k === 'storm' ? '' : fish(onSand ? 214 : cap(x + 1.7 * s, 170, 248), k === 'big' ? 100 : 106) + fish(onSand ? 236 : cap(x + 1.7 * s, 170, 248) + 22, k === 'big' ? 104 : 111, .72);
   return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bg}${sea}${top}<g class="swl">${out.join('').replace(/@glow/g, glow)}</g>${sand}${plants}<g class="swim">${floor}</g>${over}</svg>`;
 }
+
+/* The big picture for phones that can't do 3D: same poster, drawn flat. To scale: g pixels to the metre, and the person is 1.7 m. */
+const surfer = (x, y, h) => {
+  const q = (t, f) => `<path d="${t}" fill="${f}" vector-effect="non-scaling-stroke"/>`, skin = '#D98F62';
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${(h / 100).toFixed(3)})" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">`
+    + q('M-9 -34L-8.500 -3Q-8.500 0 -5.500 0L-3 0Q-1 0 -1.300 -3L-.8 -34Z', skin) + q('M9 -34L8.500 -3Q8.500 0 5.500 0L3 0Q1 0 1.300 -3L.8 -34Z', skin)
+    + q('M17 -64L25 -56L21.500 -52L14 -60Z', skin) + q('M-3.500 -85L-4 -77L4 -77L3.500 -85Z', skin)
+    + q('M-13 -76Q0 -82 13 -76L15 -62L12.500 -52L13 -32Q6 -29 1 -32L0 -38L-1 -32Q-6 -29 -13 -32L-12.500 -52L-15 -62Z', '#1E7C8C')
+    + q('M10.500 -76.500L20.500 -66L16 -60L10.500 -66Z', '#1E7C8C') + q('M-20 -72L-22.500 -80L-12 -93L-8.500 -89.500L-17 -79L-16.500 -71Z', skin) + q('M-10.500 -77L-21.500 -73L-19 -65.500L-10.500 -67Z', '#1E7C8C')
+    + `<path d="M-9 -70Q0 -66 9 -70" fill="none" stroke="#E2703A" stroke-width="3" vector-effect="non-scaling-stroke"/>`
+    + q('M-9.500 -89C-10.500 -99 -4 -102.500 1 -102C8 -101.500 11 -96 9.500 -88C8 -82.500 4 -81.500 0 -81.500C-5 -81.500 -8.500 -83.500 -9.500 -89Z', '#7A4422') + `<path d="M-6 -92C-5 -97 -1 -99 3 -98.500" fill="none" stroke="#A8673A" stroke-width="3" vector-effect="non-scaling-stroke"/>`
+    + `<g transform="rotate(-4 26 0)">` + q('M18 -3C14.500 -20 14.500 -45 22 -58Q26 -62.500 30 -58C37.500 -45 37.500 -20 34 -3Q26 1.500 18 -3Z', '#F2683C') + q('M16.300 -38C17 -46 19 -53 22 -58Q26 -62.500 30 -58C33 -53 35 -46 35.700 -38Q26 -33 16.300 -38Z', '#23A094') + `<path d="M17 -12Q26 -8 35 -12" fill="none" stroke-width="2.4" vector-effect="non-scaling-stroke"/></g></g>`;
+};
+export function heroPic(b, face, m, label) {
+  const [a, c, e] = SKIES[m] || SKIES.clear, sunny = m === 'clear' || m === 'low', hz = 236, base = 308, F = Math.max(.12, face), g = Math.min(66, 150 / Math.max(F, 1.7)), Hh = F * g, k = b.kind, sx = m === 'low' ? 262 : 214, sy = m === 'low' ? 186 : 34;
+  const dots = (id, r, f) => `<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3" cy="3" r="${r}" fill="${f}"/></pattern>`, melt = (y, id) => [3.700, 3, 2.300, 1.600, 1].map((r, i) => `<rect y="${n(y + 6 * i)}" width="412" height="6.200" fill="url(#h${id}${i})"/>`).join('');
+  const beams = sunny ? `<g fill="url(#hr)">${Array.from({ length: 16 }, (_, i) => { const t = i / 16 * 6.2832 + .1, q = .095, z = [60, 460], pt = (r, w) => n(sx + r * Math.cos(w)) + ' ' + n(sy + r * Math.sin(w)); return `<path d="M${pt(z[0], t - q)}L${pt(z[1], t - q)}L${pt(z[1], t + q)}L${pt(z[0], t + q)}Z"/>`; }).join('')}</g>` : '';
+  const puff = (x, y, z, lt, dk) => { const P = [[-26, 2, 12], [0, 0, 16], [20, -11, 21], [46, -15, 26], [74, -6, 20], [94, 2, 13]]; return `<g transform="translate(${x} ${y}) scale(${z})"><g fill="${dk}">${P.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}"/>`).join('')}<rect x="-38" y="2" width="145" height="13" rx="6.500"/></g><g fill="${lt}">${P.map(q => `<circle cx="${q[0] - 2.500}" cy="${q[1] - 3.500}" r="${q[2] - 3.600}"/>`).join('')}</g></g>`; };
+  const [lt, dk] = m === 'low' ? ['#FBD9A4', '#E58A4E'] : m === 'rain' ? ['#93A396', '#5E776D'] : m === 'cloud' ? ['#EDEAD0', '#B9C5AB'] : ['#FFF4DA', '#CFE3C9'];
+  const clouds = sunny ? puff(300, 206, .72, lt, dk) + puff(120, 214, .5, lt, dk) : puff(60, 150, 1.5, lt, dk) + puff(230, 170, 1.7, dk, dk) + puff(300, 196, 1.4, lt, dk) + puff(120, 206, 1.3, lt, dk);
+  const dash = (x, y, w, f) => `<path d="M${x} ${y}c${n(w * .3)} -2.500 ${n(w * .7)} -2.500 ${w} 0c${n(-w * .3)} 2 ${n(-w * .7)} 2 ${-w} 0z" fill="${f}"/>`, sea2 = Array.from({ length: 30 }, (_, i) => dash((i * 97) % 400 - 10, hz + 7 + (i * 37) % 60, 18 + (i * 13) % 44, ['#4FB8A6', '#8FD6C4', '#15574F'][i % 3])).join('');
+  let wave = '';
+  if (k === 'chop' || k === 'storm') wave = [[150, .8, -6], [235, 1, -4], [330, .9, -6], [195, .85, 3], [290, 1.05, 4], [385, .9, 3]].map(([x, z, d], i) => peak(x, Math.max(13, Hh * z), base + d, i < 3 ? DEEP : SEA)).join('');
+  else if (F > .16) { const z = Math.max(1, Hh / 62), u = Hh / z, d = DRAW[k] ? k : 'roll', x = cap(300 - 1.1 * Hh, 172, 262); wave = `<g transform="translate(${n(x - x * z)} ${n(base - Y * z)}) scale(${n(z)})">${DRAW[d](x, u)}</g>`; }
+  const shore = `<path d="M-6 318C40 306 92 306 134 320C170 332 206 344 236 384H-6Z" fill="#8FD6C4"/><path d="M-6 322C36 310 84 311 122 325C156 337 186 350 208 384H-6Z" fill="${FOAM}" stroke="${INK}" stroke-width="2.200"/><path d="M-6 330C34 318 78 320 112 333C142 345 166 358 182 384H-6Z" fill="${SAND}"/>`;
+  return `<svg viewBox="0 0 412 376" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${label}"><defs>${[3.700, 3, 2.300, 1.600, 1].map((r, i) => dots('ha' + i, r, a) + dots('hb' + i, r, c)).join('')}${dots('hr', 1.900, m === 'low' ? '#F9C876' : '#C9E6C9')}</defs>
+    <rect y="-200" width="412" height="600" fill="${e}"/><rect y="-200" width="412" height="378" fill="${c}"/><rect y="-200" width="412" height="296" fill="${a}"/>${beams}${melt(96, 'a')}${melt(178, 'b')}
+    ${sunny ? `<circle cx="${sx}" cy="${sy}" r="56" fill="#E2703A"/><circle cx="${sx}" cy="${sy}" r="43" fill="#F2B632"/><circle cx="${sx}" cy="${sy}" r="30" fill="#FBE3A6"/>` : ''}${clouds}
+    <path d="M418 ${hz}V206C392 202 368 205 346 214C328 221 318 229 300 ${hz}Z" fill="${m === 'rain' ? '#7A6E5C' : '#D07C45'}" stroke="${INK}" stroke-width="1.800"/><path d="M340 225c26-9 50-9 78-6M352 231c22-5 44-5 66-4" stroke="${m === 'rain' ? '#5F574A' : '#A9552C'}" stroke-width="2.500" fill="none"/><path d="M418 212V196C398 191 372 194 346 208C334 214 336 219 346 216C366 208 392 206 418 212Z" fill="${m === 'rain' ? '#4F6457' : '#6F8747'}" stroke="${INK}" stroke-width="1.800"/>
+    <rect y="${hz}" width="412" height="160" fill="#2A857B"/><path d="M0 ${hz}H412" stroke="${INK}" stroke-width="1.800"/>${sea2}
+    <g class="roll" style="transform-origin:220px ${base}px;animation-duration:7s"><path d="M-6 ${base}H418" stroke="${INK}" stroke-width="2.200" fill="none"/><rect x="-6" y="${base}" width="424" height="90" fill="${SEA}"/>${wave}</g><path d="M-6 332C90 322 210 344 418 330V390H-6Z" fill="${DEEP}"/>${dash(250, 322, 60, LIGHT)}${dash(330, 344, 50, LIGHT)}${dash(212, 350, 44, LIGHT)}
+    ${shore}${surfer(74, 352, 1.7 * g)}
+    ${m === 'rain' ? `<g stroke="${FOAM}" stroke-width="1.800" stroke-linecap="round" stroke-opacity=".7">${Array.from({ length: 44 }, (_, i) => `<path d="M${(i * 61) % 410} ${(i * 47) % 300}l-4 15"/>`).join('')}</g>` : ''}</svg>`;
+}

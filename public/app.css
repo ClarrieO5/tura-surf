@@ -43,6 +43,7 @@ main,.bar,.days{max-width:640px;margin-inline:auto}
 /* top: the beach painted up, and the week as boards in a rack */
 .top{position:sticky;top:var(--tuck,0px);z-index:3;background:linear-gradient(var(--wood2) 3px,var(--wood) 0) 0 100%/100% 31px no-repeat,var(--deep);background:linear-gradient(var(--wood2) 3px,var(--wood) 0) 0 100%/100% 31px no-repeat,color-mix(in srgb,var(--deep) 99.5%,transparent);/* not quite solid: a solid bar over the 3D picture made Chrome cut its bottom off */padding-top:env(safe-area-inset-top)}
 body::before{content:"";position:fixed;z-index:4;inset:0 0 auto;height:env(safe-area-inset-top);background:var(--deep)}
+.top:has(.days[hidden]){background:var(--deep);border-bottom:4px solid var(--wood)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px 6px 16px}
 .beach{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,auto) auto;align-items:center;justify-content:start;align-content:center;gap:0 8px;min-height:52px}
 .yo{grid-column:1/-1;font-size:16px;font-weight:600;line-height:1.2;color:var(--must);max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -252,7 +253,8 @@ body{background-color:var(--bg)}
 .tabs a[aria-current=page]::before{content:"";position:absolute;left:50%;top:-12px;width:56px;height:56px;margin-left:-28px;transform:rotate(-6deg);background:var(--must);-webkit-mask:var(--cap) 0 0/100% 100%;mask:var(--cap) 0 0/100% 100%;--cap:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 104 104'%3E%3Cpath d='M96.5 50.0Q102.1 57.5 94.6 63.1Q97.8 71.9 89.1 75.1Q89.8 84.4 80.5 85.1Q78.4 94.2 69.3 92.3Q64.8 100.5 56.6 96.0Q50.0 102.6 43.4 96.0Q35.2 100.5 30.7 92.3Q21.6 94.2 19.5 85.1Q10.2 84.4 10.9 75.1Q2.2 71.9 5.4 63.1Q-2.1 57.5 3.5 50.0Q-2.1 42.5 5.4 36.9Q2.2 28.1 10.9 24.9Q10.2 15.6 19.5 14.9Q21.6 5.8 30.7 7.7Q35.2 -0.5 43.4 4.0Q50.0 -2.6 56.6 4.0Q64.8 -0.5 69.3 7.7Q78.4 5.8 80.5 14.9Q89.8 15.6 89.1 24.9Q97.8 28.1 94.6 36.9Q102.1 42.5 96.5 50.0Z'/%3E%3C/svg%3E")}
 .tabs a:focus-visible{outline-offset:-3px}
 .toast{position:fixed;inset:auto 14px calc(92px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:14px 17px;border-radius:7px;color:var(--ink);background:var(--text);font-weight:600;z-index:5}
-.msg{min-height:70vh;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
+.msg{min-height:76vh;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;padding:24px}
+.msgpic:empty,.glum .set{display:none}.msgpic{width:min(330px,82vw);border:7px solid var(--text);transform:rotate(-2deg)}.msgpic svg{display:block;width:100%}
 .set{width:150px;height:64px;overflow:hidden}.set path{fill:none;stroke:var(--must);stroke-width:7;stroke-linecap:round}.set path+path{stroke:var(--orange)}
 .msg p{font:400 26px/1.25 var(--sign);max-width:22ch}
 
@@ -307,4 +309,36 @@ body{background-color:var(--bg)}
 .swl{animation:swl 5.5s ease-in-out infinite alternate}@keyframes swl{from{transform:translate(2.5px,1.4px)}to{transform:translate(-2.5px,-.6px)}}
 .swim{animation:swim 9s ease-in-out infinite alternate}@keyframes swim{from{transform:translateX(12px)}to{transform:translateX(-22px)}}
 .set path{animation:set 1.6s linear infinite}.set path+path{animation-duration:2.3s}@keyframes set{to{transform:translateX(-60px)}}
+}
+
+html{overflow-x:clip}main::after{margin-inline:calc(50% - 50vw)}
+/* ---------- wider than a phone: the picture on one side, the times on the other ---------- */
+@media(min-width:760px){
+main,.bar,.days{max-width:1080px}
+[data-tab=surf]:not([hidden]){display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr auto auto auto;column-gap:14px}
+.warn{grid-column:1/-1;grid-row:1}.tropic{grid-column:1/-1;grid-row:2}
+.hero{grid-column:1;grid-row:3/6;height:auto;min-height:400px}
+[data-tab=surf]>.time{grid-column:2;grid-row:3;padding-top:14px}.picks{grid-column:2;grid-row:4;padding-bottom:16px}
+[data-tab=surf]>div:has(>.wavebox){grid-column:1;grid-row:6/8}.wavebox{margin-top:26px}
+.report{grid-column:2;grid-row:6;margin-top:30px}[data-tab=surf]>div:has(>.bomgo){grid-column:2;grid-row:7}
+[data-tab=surf]>.stack{grid-column:1/-1;grid-row:8;width:100%;max-width:640px;margin-inline:auto}
+[data-tab=hours]:not([hidden]),[data-tab=more]:not([hidden]){max-width:680px;margin-inline:auto}
+[data-tab=beaches]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:26px 0;align-items:start}.coast{grid-row:1/3;grid-column:2;margin-top:4px}
+.wild{grid-template-columns:1fr 1fr}.pic img{height:270px}
+.days .board{width:46px}.days button[aria-pressed=true] .board{width:49px}
+.tabs{padding-inline:max(4px,calc(50vw - 340px))}
+}
+/* a phone on its side: slim bars, so the surf gets the room */
+@media(max-height:520px) and (min-width:560px){
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);top:0}
+.bar{gap:8px 16px;padding:4px 6px 4px 14px;align-self:start;margin:0}.beach{min-height:44px}.beach h1,.beach h1.m,.beach h1.s,.beach h1.xs{font-size:19px;max-width:20vw}.yo{display:none}.rider button{font-size:15px;padding:0 9px}
+.days{margin:0;padding-top:0}.days button{grid-template-rows:46px 31px}.days .board{height:40px;padding-top:8px;font-size:17px}.days button[aria-pressed=true] .board{height:46px;padding-top:9px}
+.hero{min-height:0;height:calc(100vh - 128px);height:calc(100dvh - 128px)}
+.wax{font-size:13px}.score{font-size:43px}.hud .when,.score small{font-size:14px}.size{font-size:38px}
+.tabs a{grid-template-columns:auto auto;align-items:center;align-content:center;justify-content:center;gap:9px;min-height:46px;padding:2px}.tabs svg{width:25px;height:25px}.tabs a[aria-current=page]::before{display:none}.tabs a[aria-current=page] svg{width:38px;height:38px;margin:-7px 0;padding:6px;border-radius:50%;background:var(--must)}
+body{padding-bottom:calc(48px + env(safe-area-inset-bottom))}.toast{bottom:calc(66px + env(safe-area-inset-bottom))}
+.hello form,.hi{padding-top:18px;padding-bottom:70px;margin-left:max(24px,6vw)}.hello img{object-position:62% 78%}.hello::after{height:44px}.brand{display:none}.hello label{font-size:30px}.hello form{gap:9px}.hello input{min-height:52px}
+}
+@media(max-height:520px) and (min-width:560px) and (max-width:759px){
+[data-tab=surf]:not([hidden]){display:grid;grid-template-columns:1fr 1fr;column-gap:8px}.warn{grid-column:1/-1;grid-row:1}.tropic{grid-column:1/-1;grid-row:2}.hero{grid-column:1;grid-row:3/5}[data-tab=surf]>.time{grid-column:2;grid-row:3}.picks{grid-column:2;grid-row:4}[data-tab=surf]>div:has(>.wavebox){grid-column:1/-1;grid-row:5}.report{grid-column:1/-1;grid-row:6}[data-tab=surf]>div:has(>.bomgo){grid-column:1/-1;grid-row:7}[data-tab=surf]>.stack{grid-column:1/-1;grid-row:8}main,.days,.bar{max-width:none}.days{padding-inline:2px}.days button{font-size:14px;padding:0 1px}.days span{padding-inline:3px}.days .board{width:33px;font-size:15px}.days button[aria-pressed=true] .board{width:35px;font-size:16px}.rider button{font-size:14px;padding:0 7px}.beach h1,.beach h1.m,.beach h1.s,.beach h1.xs{font-size:17px}
 }

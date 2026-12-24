@@ -2,7 +2,7 @@ import { breaking, known, near, cleanSpot, readId, label, MONTHS, SIZE, clamp, n
 import { findBeach, fromLink, setupFind } from './find.js';
 import { installed, offerGuide, openGuide, setupInstall } from './install.js';
 import { createScene } from './scene3d.js';
-import { wavePic } from './wavepic.js';
+import { wavePic, heroPic } from './wavepic.js';
 import { cleanName, greet } from './greet.js';
 
 /* ---------- load and save ---------- */
@@ -68,40 +68,12 @@ const dayLabel = date => {
 /* ---------- the picture ---------- */
 /* the 3D scene, or a flat drawing on phones that can't do 3D */
 let sea3d = null; const still = matchMedia('(prefers-reduced-motion: reduce)');
-try { sea3d = createScene($('gl')); if (sea3d) fetch('surfer.bin').then(r => r.ok && r.arrayBuffer()).then(b => b && sea3d.model(b)).catch(() => { }); } catch (e) { console.warn(e); }
+try { sea3d = createScene($('gl'), { scale: store.get('scale', 1), learnt: k => store.set('scale', k) }); if (sea3d) fetch('surfer.bin').then(r => r.ok && r.arrayBuffer()).then(b => b && sea3d.model(b)).catch(() => { }); } catch (e) { console.warn(e); }
 if (!sea3d) $('gl').hidden = true; else $('gl').addEventListener('webglcontextlost', () => { sea3d.stop(); sea3d = null; $('gl').hidden = true; if (state.built) renderHour(); });
 let heroSeen = true; if ('IntersectionObserver' in window) new IntersectionObserver(e => { heroSeen = e[0].isIntersecting; roll(); }).observe($('hero'));
 function roll() { if (sea3d) heroSeen && !document.hidden && !still.matches && state.built ? sea3d.start() : sea3d.stop(); }
-const SKY = { low: ['#5B2A2A', '#F6B26B'], rain: ['#1C3835', '#93A595'], cloud: ['#24504C', '#D5D9BC'], clear: ['#17605F', '#F3E2B4'] };
 const mood = (h, day) => h.rain >= .2 || h.code >= 95 ? 'rain' : h.hour < day.rise + 1 || h.hour + 1 > day.set - .5 ? 'low' : h.code >= 3 ? 'cloud' : 'clear';
-function scene(h, day) {
-  /* drawn to scale: s is pixels per metre, the person is 1.7 m */
-  const W = 400, base = 262, F = Math.max(.12, h.face), s = Math.min(66, 142 / Math.max(F, 1.7)), H = F * s, p = 1.7 * s;
-  const m = mood(h, day), [top, low] = SKY[m], f = clamp((h.hour - day.rise) / (day.set - day.rise), 0, 1);
-  const x0 = clamp(330 - 1.4 * H, 120, 205), X = u => (x0 + u * H).toFixed(1), Y = v => (base - v * H).toFixed(1), tail = Math.min(W, x0 + 3.3 * H).toFixed(1);
-  const sea = m === 'rain' ? ['#6F9C90', '#4B7F74'] : ['#59B5A6', '#2F8F84'];
-  const wave = `M-5 ${base + 4}L-5 ${base}L${X(0)} ${base}C${X(.62)} ${Y(-.02)} ${X(1.12)} ${Y(.26)} ${X(1.05)} ${Y(.68)}C${X(1.01)} ${Y(.85)} ${X(.84)} ${Y(.9)} ${X(.66)} ${Y(.7)}C${X(.74)} ${Y(.97)} ${X(1.02)} ${Y(1.03)} ${X(1.3)} ${Y(1)}C${X(1.9)} ${Y(.92)} ${X(2.4)} ${Y(.32)} ${tail} ${Y(.3)}L${W + 5} ${Y(.3)}L${W + 5} 310L-5 310Z`;
-  const shine = `M${X(.05)} ${base}C${X(.62)} ${Y(-.02)} ${X(1.12)} ${Y(.26)} ${X(1.05)} ${Y(.68)}C${X(1.36)} ${Y(.22)} ${X(.92)} ${Y(-.12)} ${X(.05)} ${base}Z`;
-  const lip = `M${X(1.05)} ${Y(.68)}C${X(1.01)} ${Y(.85)} ${X(.84)} ${Y(.9)} ${X(.66)} ${Y(.7)}C${X(.74)} ${Y(.97)} ${X(1.02)} ${Y(1.03)} ${X(1.3)} ${Y(1)}C${X(1.12)} ${Y(.98)} ${X(1.08)} ${Y(.86)} ${X(1.05)} ${Y(.68)}Z`;
-  const bits = [];
-  if (h.kind === 'offshore' && h.wind > 9) for (let i = 0; i < 3; i++) bits.push(`<path d="M${X(1.02 + i * .13)} ${Y(1.03 + i * .02)}q${(.3 * H + 8).toFixed(1)} ${-9 - i * 5} ${(.5 * H + 16 + i * 6).toFixed(1)} ${-5 - i * 3}"/>`);
-  for (let i = 0, n = Math.round((1 - h.windScore) * 7); i < n; i++) { const cx = x0 + H * 1.6 + ((i * 67) % Math.max(50, W - x0 - H * 1.6 - 24)), cy = base - H * .1 + (i * 13) % 30; bits.push(`<path d="M${cx.toFixed(1)} ${cy.toFixed(1)}q5 -6 10 0t10 0"/>`); }
-  const cloud = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 0a11 11 0 0 1 3-21a17 17 0 0 1 32-5a13 13 0 0 1 20 9a9 9 0 0 1 1 17z"/>`;
-  return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Drawing to scale: a ${metres(h.face)} wave next to a 1.7 metre person">
-    <defs><linearGradient id="g1" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient><linearGradient id="g2" x2="0" y2="1"><stop stop-color="${sea[0]}"/><stop offset="1" stop-color="${sea[1]}"/></linearGradient><linearGradient id="g3" x2="0" y2="1"><stop stop-color="#0E8391"/><stop offset="1" stop-color="#0A5566"/></linearGradient></defs>
-    <rect y="-100" width="400" height="256" fill="${top}"/><rect width="400" height="158" fill="url(#g1)"/>
-    ${m === 'clear' || m === 'low' ? `<circle cx="${(180 + f * 90).toFixed(0)}" cy="${(146 - Math.sin(f * Math.PI) * 8).toFixed(0)}" r="17" fill="${m === 'low' ? '#FF8A5B' : '#FFCB47'}"/>` : ''}
-    ${m === 'cloud' || m === 'rain' ? `<g fill="#fff" fill-opacity="${m === 'rain' ? .5 : .8}">${cloud(196, 146, .8)}${cloud(20, 152, .55)}</g>` : ''}
-    ${m === 'rain' ? `<g stroke="#5F868F" stroke-width="2" stroke-linecap="round">${Array.from({ length: 15 }, (_, i) => `<path d="M${i * 27 + 8} ${128 + (i * 17) % 24}l-3 9"/>`).join('')}</g>` : ''}
-    <path d="M400 158V134C372 130 352 136 336 143C316 151 304 154 290 158Z" fill="#D9704E"/><path d="M400 137V130C372 125 352 131 338 138C352 137 380 135 400 143Z" fill="#2E7D67"/>
-    <rect y="157" width="400" height="150" fill="url(#g2)"/>
-    <g class="lines" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"><path d="M20 176h34M150 171h22M262 178h40M352 170h26"/><path d="M96 194h26M205 190h36M318 198h30" style="animation-delay:-3s"/></g>
-    <path d="M0 ${base - 14}C60 ${base - 20} 110 ${base - 8} ${x0 + 10} ${base + 2}L-5 ${base + 50}Z" fill="#F9DDB8"/>
-    <g class="roll" style="transform-origin:${x0.toFixed(0)}px ${base}px;animation-duration:${clamp(h.period * .8, 4, 11).toFixed(1)}s"><path d="${wave}" fill="url(#g3)"/><path d="${shine}" fill="#46C3C4"/><path d="${lip}" fill="#fff"/><g fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round">${bits.join('')}</g></g>
-    <path d="M-5 276C50 268 110 ${base + 10} ${x0} ${base + 8}L${x0 + 60} 310L-5 310Z" fill="#F9DDB8"/>
-    <g transform="translate(60 ${base + 6}) scale(${(p / 100).toFixed(3)})" fill="#06343F"><rect x="11" y="-70" width="15" height="50" rx="7.500" fill="#FF8A5B" transform="rotate(5 18 -45)"/><circle cy="-92" r="7.8"/><path d="M-10 -78Q0 -85 10 -78L16 -56Q17 -50 12 -49L8 -64L8 -44L9 -2Q9 0 6 0L2 0L0 -38L-2 0L-6 0Q-9 0 -9 -2L-8 -44L-8 -64L-12 -48Q-17 -48 -16 -54Z"/></g>
-  </svg>`;
-}
+const scene = (h, day) => heroPic(breaking(h), h.face, mood(h, day), `Drawing to scale: a ${metres(h.face)} wave next to a 1.7 metre person`);
 const arrow = (h, n = 20) => `<svg width="${n}" height="${n}" viewBox="-10 -10 20 20" aria-hidden="true"><path transform="rotate(${Math.round((h.from + 180) % 360)})" d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z" fill="${h.kind === 'onshore' ? '#F27A5E' : h.kind === 'offshore' ? '#93CE7C' : '#C9D2B6'}"/></svg>`;
 
 const ICON = {
@@ -188,7 +160,7 @@ function render() {
   $('updated').textContent = 'Forecast loaded ' + new Date(state.data.at).toLocaleString('en-AU', { timeZone: spot.tz, weekday: 'short', hour: 'numeric', minute: '2-digit' }) + (away ? `, ${spot.city} time` : '');
   $('clockNote').hidden = !away; $('clockNote').textContent = `Every time here is ${spot.city} time.`;
   $('stale').hidden = !state.saved;
-  tuneBox(); alertBox(); crewBox(); beaches(day.date); renderHour(); tideChart();
+  tuneBox(); owed = true; renderHour(true);
   const view = [spot.id, day.date, state.rider].join(); if (view !== shown) { shown = view; for (const id of ['hero', 'line', 'picks']) replay($(id)); }
 }
 let shown = '';
@@ -216,7 +188,17 @@ async function loadWarnings() {
   state.warned = true; sayHello();
 }
 
-function renderHour() {
+/* What's on screen changes at once. The other tabs catch up a blink later, so a slide or a tap never waits for them. */
+let waiting = 0, owed = false;
+const later = ms => { clearTimeout(waiting); waiting = setTimeout(catchUp, ms); };
+function catchUp() {
+  if (!waiting) return; clearTimeout(waiting); waiting = 0; if (!state.built) return;
+  const day = today(), h = day.light.find(q => q.hour === state.hour); if (!h) return;
+  if (owed) { owed = false; alertBox(); crewBox(); beaches(day.date); tideChart(); }
+  restOfHour(h, day);
+}
+const onSurf = () => !document.querySelector('[data-tab=surf]').hidden;
+function renderHour(soon) {
   const { spot } = cur(), day = today(), h = day.light.find(q => q.hour === state.hour), o = dayOf(day.date);
   const isNow = day.date === state.now.date && h.hour === state.now.hour, at = isNow ? 'now' : 'at ' + clock(h.hour);
   const m = mood(h, day);
@@ -239,7 +221,11 @@ function renderHour() {
     stat(ICON.gap, 'Wave gap', `${n(h.period)}<i>sec</i>`, gapWord(h.period)) +
     stat(ICON.sea, 'Out at sea', `${n(h.sea, v => v.toFixed(1))}<i>m</i>`, h.sea >= 2.5 ? 'Big' : h.sea >= 1.5 ? 'Bumpy' : 'Calm') +
     stat(ICON.uv, 'UV', n(h.uv), num(h.uv) ? uvWord(Math.round(h.uv)) : 'No reading');
-  dayBars(); waveCard(h, at); hourRows();
+  dayBars(); later(soon ? 140 : 0); if (!soon || !onSurf()) catchUp();
+}
+function restOfHour(h, day) {
+  const { spot } = cur(), o = dayOf(day.date), at = day.date === state.now.date && h.hour === state.now.hour ? 'now' : 'at ' + clock(h.hour);
+  waveCard(h, at); hourRows();
   const s = shark(spot, h, day, o.m), q = whale(spot, h, o.m);
   $('sharkTitle').textContent = `Shark chance ${at}`; $('sharkLabel').textContent = s.label;
   $('sharkMeter').style.setProperty('--c', ['', '', '#93CE7C', '#F4C24C', '#EF8A45', '#D9503A'][s.n]);
@@ -273,7 +259,7 @@ function beaches(date) {
   const go = (o, t, v, s) => `<button class="pick full row" data-beach="${o.b.spot.id}" data-date="${o.d.date}"><h2>${t}</h2><span class="t">${v}</span><span class="n">${esc(o.b.spot.name)}, ${s}</span></button>`;
   $('week').innerHTML = best ? go(best, 'Best session', pill(best.v), `${dayLabel(best.d.date)} ${shortSpan(best.d.win.best)}`) + go(big, 'Biggest waves', metres(big.v), `${dayLabel(big.d.date)} ${clock(big.d.win.big.hour)}`) : '';
 }
-function setHour(h) { if (h === state.hour) return; state.hour = h; renderHour(); }
+function setHour(h, soon) { if (h === state.hour) return; state.hour = h; renderHour(soon); }
 
 /* ---------- tabs ---------- */
 const TABS = ['surf', 'hours', 'beaches', 'wild', 'more'];
@@ -281,7 +267,7 @@ function tab() {
   const t = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'surf';
   for (const s of document.querySelectorAll('[data-tab]')) { s.hidden = s.dataset.tab !== t; s.classList.toggle('in', !s.hidden); }
   for (const a of $('tabs').children) a.getAttribute('href') === '#' + t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  window.scrollTo(0, 0); if (state.built) { dayBars(); tideChart(); roll(); }
+  catchUp(); window.scrollTo(0, 0); if (state.built) { if (t === 'surf') dayBars(); if (t === 'hours') tideChart(); roll(); }
 }
 
 /* ---------- your own wave size fix, kept on this phone ---------- */
@@ -440,14 +426,15 @@ function nameTop() {
   el.style.overflow = ''; $('top').style.setProperty('--tuck', -$('top').firstElementChild.offsetHeight + 'px');
 }
 const screen = on => { for (const id of ['app', 'days', 'tabs']) $(id).hidden = !on; $('msg').hidden = on; };
+const glum = kind => { $('msg').classList.toggle('glum', !!kind); $('msgPic').innerHTML = kind ? wavePic({ kind, pos: .5 }, .1, kind === 'flat' ? 'cloud' : 'low') : ''; };
 function noForecast() {
-  if (!asking) closeHello(); screen(false); $('retry').hidden = true; $('elsewhere').hidden = false;
+  if (!asking) closeHello(); screen(false); $('retry').hidden = true; $('elsewhere').hidden = false; glum('flat');
   $('msgText').textContent = `There’s no wave forecast for ${spotNow().name}. It’s probably too sheltered from the ocean.`;
 }
 function fail() {
   if (!asking) closeHello();
   if (inData(state.beach)) { state.saved = true; render(); return; }
-  nameTop(); screen(false); $('elsewhere').hidden = !spotNow();
+  nameTop(); screen(false); glum('flat'); $('elsewhere').hidden = !spotNow();
   $('msgText').textContent = window.self !== window.top ? 'This preview can’t reach the forecast. Open the app from its own web address to see live numbers.' : 'The forecast didn’t load. Check your internet and try again.';
   $('retry').hidden = false;
 }
@@ -458,7 +445,7 @@ async function load(force, spots) {
   if (usable && old.spots.some(s => s.id === spot.id)) { state.data = old; state.saved = false; render(); sayHello(); if (!force && Date.now() - old.at < 30 * 60e3) return; }
   const list = spots || (usable && inData(spot.id) ? old.spots.map(s => known(s.id) || s) : group(spot)), job = state.job = (state.job || 0) + 1;   // a newer pick beats an older one
   state.busy = true; $('refresh').disabled = true; $('refresh').textContent = 'Loading…';
-  if (!inData(spot.id)) { state.built = null; nameTop(); screen(false); $('retry').hidden = $('elsewhere').hidden = true; $('msgText').textContent = `Checking the swell at ${spot.name}…`; }
+  if (!inData(spot.id)) { state.built = null; nameTop(); screen(false); glum(); $('retry').hidden = $('elsewhere').hidden = true; $('msgText').textContent = `Checking the swell at ${spot.name}…`; }
   try { const d = await fetchAll(list); if (job !== state.job) return; state.data = d; state.saved = false; store.set('data', d); render(); sayHello(); }
   catch (e) { if (job === state.job) { console.warn(e); fail(); } }
   finally { if (job === state.job) { state.busy = false; $('refresh').disabled = false; $('refresh').textContent = 'Refresh'; } }
@@ -480,13 +467,13 @@ function start() {
     if (b.dataset.tune) { setTune(+b.dataset.tune); say(`Changed. Tap again if it’s still ${+b.dataset.tune < 0 ? 'smaller' : 'bigger'}.`); return; }
   });
   const el = $('line'); let drag = false;
-  const pick = e => { const r = el.getBoundingClientRect(), L = today().light; setHour(L[clamp(Math.floor((e.clientX - r.left) / r.width * L.length), 0, L.length - 1)].hour); };
+  const pick = e => { const r = el.getBoundingClientRect(), L = today().light; setHour(L[clamp(Math.floor((e.clientX - r.left) / r.width * L.length), 0, L.length - 1)].hour, true); };
   el.addEventListener('pointerdown', e => { drag = true; pick(e); });
   el.addEventListener('pointermove', e => { if (drag) pick(e); });
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { drag = false; });
   el.addEventListener('keydown', e => {
     const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d) return;
-    e.preventDefault(); const L = today().light, i = L.findIndex(h => h.hour === state.hour); setHour(L[clamp(i + d, 0, L.length - 1)].hour);
+    e.preventDefault(); const L = today().light, i = L.findIndex(h => h.hour === state.hour); setHour(L[clamp(i + d, 0, L.length - 1)].hour, true);
   });
   if (state.alerts) $('min').value = state.alerts.min;
   $('min').addEventListener('change', alertBox); $('alertOn').addEventListener('click', alertsOn); $('alertOff').addEventListener('click', alertsOff);

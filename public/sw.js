@@ -1,5 +1,5 @@
 // Opens the app with no signal and shows surf alerts. Always tries for the newest version first.
-const CACHE = 'surfnod-v11';
+const CACHE = 'surfnod-v12';
 const SHELL = ['./', './app.js', './app.css', './model.js', './scene3d.js', './wavepic.js', './greet.js', './find.js', './beaches.js', './coast.js', './install.js', './welcome.webp', './surfer.bin', './shark.webp', './whale.webp', './grain.webp', './fonts/knewave.woff2', './fonts/barlow-500.woff2', './fonts/barlow-600.woff2', './fonts/barlow-700.woff2', './manifest.webmanifest', './icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => /^(tura-surf|surfnod)-/.test(n) && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
