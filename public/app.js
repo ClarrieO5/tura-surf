@@ -165,7 +165,8 @@ function render() {
   }
   showWarning();
   const hot = tropics(spot, dayOf(day.date).m); $('tropic').hidden = !hot.length;
-  $('tropic').innerHTML = hot.map(t => `<p><b>${t.title}.</b> ${esc(t.text)} <a href="${t.link}" target="_blank" rel="noopener">Read more</a></p>`).join('');
+  $('tropicTitle').textContent = hot.map(t => t.title).join(' and ').replace(' and Stinger', ' and stinger') + ': read before you get in';
+  $('tropicBody').innerHTML = hot.map(t => `<p><b>${t.title}.</b> ${esc(t.text)} <a href="${t.link}" target="_blank" rel="noopener">Read more</a></p>`).join('');
   $('patrol').innerHTML = `${!spot.url ? '<b>Lifeguards?</b> Check the patrol times before you go.' : spot.patrol ? '<b>Lifeguards</b> in the summer holidays, usually 9 am to 5 pm.' : `<b>No lifeguards</b> on the council list. Closest: ${spot.id === 'cuttagee' ? 'Camel Rock and Tathra' : 'Short Point and Main Beach'}.`} <a href="${spot.url || 'https://beachsafe.org.au/'}" target="_blank" rel="noopener">${spot.url ? 'Check today on Beachsafe' : 'Look it up on Beachsafe'}</a>`;
   $('faceBox').hidden = !spot.picked; $('faceText').textContent = `This beach was worked out from a map. It looks out to the ${compass(spot.face)}.`;
   const away = nowIn(spot.tz).hour !== new Date().getHours();
