@@ -136,7 +136,7 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 .old{opacity:.5}#hours>.zbest{box-shadow:inset 5px 0 0 #45E6D8;background:rgba(69,230,216,.08)}#hours>.zworst{box-shadow:inset 5px 0 0 #FF6B81;background:rgba(255,90,114,.08)}#hours>.zbest.sel{box-shadow:inset 5px 0 0 #45E6D8,inset 0 1.500px 0 rgba(255,255,255,.16)}#hours>.zworst.sel{box-shadow:inset 5px 0 0 #FF6B81,inset 0 1.500px 0 rgba(255,255,255,.16)}
 .tagline{font-size:14px;font-weight:750;color:var(--aqua);display:block;line-height:1.1}
 .xtra{display:grid;grid-template-columns:repeat(4,1fr);padding:0 16px 14px}
-.tagline.bad{color:#FFA3B0}.tagline.now{justify-self:start;display:inline-block;padding:2px 8px;border-radius:9px;background:#fff;color:#042027}.xtra .all{grid-column:1/-1;margin-top:10px}.xtra span{font-size:14.500px;color:var(--soft)}.xtra b{display:block;font-size:18px;color:var(--text)}
+.tagline.bad{color:#FFA3B0}.tagline.now{display:block;width:max-content;margin-bottom:2px;padding:2px 8px;border-radius:9px;background:#fff;color:#042027}.xtra .all{grid-column:1/-1;margin-top:10px}.xtra span{font-size:14.500px;color:var(--soft)}.xtra b{display:block;font-size:18px;color:var(--text)}
 
 /* beaches */
 [data-tab=beaches]{padding-top:18px}
