@@ -1,0 +1,95 @@
+// Little inked side views of the beach: sand on the left, open sea on the right, and the kind of wave that is breaking today.
+// Every wave is drawn in its own units (u along, v up, 1 = its height) and travels to the left, towards the sand.
+const W = 340, H = 126, Y = 88, INK = '#0B2320', SEA = '#1F7A74', DEEP = '#15574F', LIGHT = '#4FB8A6', PALE = '#8FD6C4', FOAM = '#FFF9EA', SHADE = '#B9DCCB', SAND = '#E8C284', SKY = '#F0B765';
+const n = v => +v.toFixed(1), cap = (v, a, b) => Math.min(b, Math.max(a, v));
+const at = (x, s, y = Y) => {
+  const d = t => t.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, u, v) => n(x + u * s) + ' ' + n(y - v * s));
+  const shape = (t, fill, w = 2.2) => `<path d="${d(t)}" fill="${fill}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>`;
+  const body = (t, fill) => { const q = d(t), a = q.match(/-?[\d.]+/g), low = n(y + 5); return `<path d="${q}V${low}H${a[0]}Z" fill="${fill}"/><path d="${q}" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`; };
+  const line = (t, c, w = 2) => `<path d="${d(t)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  /* white water: round lumps with one ink edge around the lot, and a shaded underside */
+  const foam = list => { const dots = (q, c, dx = 0, dy = 0, k = 1) => list.map(([u, v, r]) => `<circle cx="${n(x + (u + dx) * s)}" cy="${n(y - (v + dy) * s)}" r="${n(Math.max(.8, r * s * k + q))}"/>`).join('').replace(/^/, `<g fill="${c}">`) + '</g>'; return dots(1.9, INK) + dots(0, SHADE) + dots(-.2, FOAM, -.018, .045, .84); };
+  const drops = list => `<g fill="${FOAM}" stroke="${INK}" stroke-width="1.3">${list.map(([u, v, r]) => `<circle cx="${n(x + u * s)}" cy="${n(y - v * s)}" r="${n(Math.max(1.5, r * s))}"/>`).join('')}</g>`;
+  return { shape, body, line, foam, drops };
+};
+/* a line of white water still rolling in after the wave has broken */
+const bore = (x, s) => at(x, s).foam([[-.95, .1, .12], [-.72, .24, .2], [-.42, .36, .27], [-.08, .38, .28], [.26, .3, .24], [.58, .2, .18], [.86, .1, .12]]) + at(x, s).line('M-.62 .22C-.56 .32 -.42 .34 -.34 .24M-.18 .3C-.1 .42 .08 .42 .14 .3M.32 .2C.4 .28 .5 .26 .56 .16', '#8DBDAE', 1.5);
+const swell = (x, s) => { const w = at(x, s); return w.body('M-2.6 0C-1.3 0 -.8 1 .1 1C.9 1 1.5 0 3 0', SEA) + w.line('M-.75 .5C-.45 .82 -.2 .9 .05 .9', LIGHT, 2.2) + w.line('M.5 .72C.85 .5 1.1 .3 1.5 .15', DEEP, 1.8); };
+
+/* what's left of the last wave, sliding up to the sand */
+const wash = (x, k = 1) => at(x, 20 * k).foam([[-.72, 0, .1], [-.52, .08, .19], [-.24, .04, .15], [.02, .13, .24], [.34, .07, .19], [.6, .02, .12], [.9, .03, .11], [1.12, 0, .07]]);
+
+const DRAW = {
+  crumble(x, s) {
+    const w = at(x, s); return w.body('M-2.2 0C-1.4 0 -.86 .06 -.6 .34C-.4 .58 -.3 1.03 .1 1.04C.54 1.02 1.1 .06 2.9 0', SEA)
+      + w.shape('M-1.7 0C-1 .02 -.68 .16 -.52 .42C-.38 .68 -.2 .9 .02 .94C.06 .5 -.2 .14 -.8 0Z', LIGHT, 0)
+      + w.line('M-1.02 .02C-.5 .08 -.22 .3 -.1 .64M-.56 0C-.12 .1 .1 .34 .16 .64', SEA, 2) + w.line('M.56 .7C.8 .5 1.04 .32 1.44 .15M.46 .44C.68 .3 .88 .17 1.1 .08', LIGHT, 2)
+      + w.line('M.2 .98C.4 .97 .54 .86 .68 .72M.18 .86C.32 .82 .4 .72 .48 .62M.16 .74C.24 .7 .28 .64 .32 .58', FOAM, 2.4)
+      + w.foam([[.2, 1.05, .07], [.06, 1.08, .12], [-.12, 1.07, .16], [-.32, 1, .19], [-.5, .86, .2], [-.64, .68, .19], [-.72, .5, .16], [-.76, .35, .12], [-.8, .23, .08], [-.02, .92, .1], [-.18, .84, .15], [-.34, .7, .17], [-.48, .54, .16], [-.58, .38, .12], [-.12, .7, .07], [-.24, .56, .08], [-.38, .4, .07]])
+      + w.line('M-.4 1.02C-.32 1.12 -.18 1.1 -.16 .98M-.68 .82C-.62 .92 -.48 .9 -.46 .78M-.42 .8C-.34 .88 -.22 .84 -.22 .74M-.74 .54C-.68 .64 -.56 .6 -.56 .5M-.5 .56C-.44 .62 -.34 .6 -.34 .5M-.14 .98C-.08 1.04 0 1.02 .02 .94', '#8DBDAE', 1.6)
+      + w.foam([[-1.36, .01, .08], [-1.2, .06, .12], [-1.02, .08, .14], [-.84, .05, .12], [-.7, 0, .08]])
+      + w.drops([[-.84, .92, .035], [-.94, .66, .04], [-.98, .42, .03], [-.6, 1.14, .03], [-1.1, .3, .03]]);
+  },
+  roll(x, s) {
+    const w = at(x, s); return w.body('M-2.5 0C-1.5 0 -.5 -.06 -.24 .34C-.14 .56 -.24 .74 -.6 .6C-.56 .9 -.24 1.06 .12 1.03C.62 .98 1.1 .1 3 0', SEA)
+      + w.shape('M-1.3 -.05C-.6 -.02 -.24 .1 -.12 .4C-.04 .62 -.16 .78 -.4 .74C-.2 .92 .06 .84 .14 .58C.2 .3 -.1 .0 -.7 -.06Z', LIGHT, 0)
+      + w.line('M-.7 -.02C-.2 .04 .1 .26 .12 .58M-.2 -.02C.2 .1 .36 .34 .34 .66', SEA, 2) + w.line('M.5 .74C.76 .55 1 .34 1.44 .17M.54 .46C.76 .32 .96 .18 1.2 .09', LIGHT, 2)
+      + w.foam([[.1, 1.04, .07], [-.06, 1.05, .1], [-.22, 1, .12], [-.38, .91, .13], [-.51, .78, .14], [-.6, .62, .13], [-.66, .47, .1], [-.7, .34, .07], [-.5, .6, .09]])
+      + w.line('M-.42 .94C-.34 .98 -.26 .94 -.26 .88M-.62 .72C-.54 .78 -.46 .74 -.46 .66', '#8DBDAE', 1.5)
+      + w.foam([[-1.12, .02, .09], [-.95, .08, .13], [-.76, .06, .12], [-.6, .01, .08]]) + w.drops([[-.86, .4, .035], [-.78, .24, .03], [-1.08, .24, .035]]);
+  },
+  barrel(x, s) {
+    const w = at(x, s); return w.body('M-3 0C-2 0 -1.4 0 -.9 -.03C-.2 0 .42 .1 .4 .5C.36 .82 -.1 .92 -.5 .78C-.86 .64 -1.06 .4 -1.12 .06C-1.34 .5 -1.02 1.16 -.16 1.14C.6 1.12 1 .1 3 0', SEA)
+      + w.shape('M-1.12 .06C-1.06 .4 -.86 .64 -.5 .78C-.1 .92 .36 .82 .4 .5C.42 .1 -.2 0 -.9 -.04Z', INK)
+      + w.shape('M-.98 .02C-.88 .34 -.68 .56 -.42 .66C-.1 .76 .2 .68 .22 .44C.22 .16 -.24 .06 -.84 .0Z', DEEP, 0) + w.shape('M-.84 .04C-.74 .28 -.56 .44 -.36 .5C-.14 .56 .02 .5 .02 .36C.02 .18 -.3 .1 -.72 .04Z', SEA, 0) + w.shape('M-.7 .07C-.6 .24 -.46 .34 -.34 .37C-.2 .4 -.12 .36 -.14 .27C-.18 .16 -.4 .1 -.6 .07Z', SKY, 0)
+      + w.line('M-.96 .5C-.7 .82 -.3 .98 .08 .94C.4 .9 .58 .7 .6 .42M-1.04 .66C-.78 1 -.4 1.08 -.02 1.04', LIGHT, 2.3) + w.line('M.56 .72C.8 .52 1.06 .32 1.5 .16M.78 .36C.94 .25 1.08 .17 1.28 .09', LIGHT, 2)
+      + w.line('M-1.16 .16C-1.28 .56 -.98 1.09 -.16 1.08', FOAM, 3.2)
+      + w.line('M-.1 1.22C.2 1.3 .5 1.28 .8 1.18M.24 1.12C.5 1.16 .72 1.12 .96 1.02M-.3 1.3C-.1 1.38 .1 1.4 .3 1.38', FOAM, 2.2)
+      + w.foam([[-1.02, .02, .09], [-1.16, .08, .13], [-1.34, .16, .15], [-1.52, .1, .14], [-1.68, .03, .1], [-1.3, .32, .09], [-1.48, .28, .08]]) + w.drops([[-1.64, .3, .035], [-1.42, .46, .035], [-1.78, .18, .03], [-1.26, .48, .03]]);
+  },
+  dump(x, s) {
+    const w = at(x, s); return w.body('M-2.6 0C-1.7 0 -1.2 0 -.7 -.03C-.1 -.02 .24 .14 .2 .46C.16 .72 -.1 .84 -.36 .74C-.62 .62 -.72 .4 -.74 .06C-.98 .5 -.82 1.14 -.06 1.12C.56 1.1 .86 .1 2.7 0', SEA)
+      + w.shape('M-.74 .06C-.72 .4 -.62 .62 -.36 .74C-.1 .84 .16 .72 .2 .46C.24 .14 -.1 -.02 -.7 -.04Z', INK) + w.shape('M-.62 .04C-.58 .32 -.48 .5 -.3 .58C-.1 .66 .06 .56 .08 .4C.08 .16 -.2 .04 -.6 .02Z', DEEP, 0)
+      + w.line('M-.7 .56C-.56 .84 -.28 .98 0 .94C.26 .88 .4 .68 .4 .4M-.78 .7C-.62 .98 -.34 1.08 -.02 1.03', LIGHT, 2.3) + w.line('M.46 .68C.68 .48 .92 .3 1.3 .15M.66 .34C.8 .24 .94 .15 1.12 .08', LIGHT, 2)
+      + w.line('M-.8 .2C-.92 .56 -.74 1.07 -.06 1.06', FOAM, 3.4)
+      + w.foam([[-.5, 0, .09], [-.64, .06, .14], [-.84, .16, .19], [-1.08, .2, .2], [-1.32, .12, .18], [-1.54, .04, .12], [-.98, .42, .14], [-1.2, .44, .13], [-1.4, .34, .1], [-1.1, .62, .09], [-1.34, .56, .06], [-.92, .6, .07]])
+      + w.line('M-1.04 .34C-.96 .42 -.86 .38 -.86 .28M-1.3 .28C-1.22 .36 -1.12 .32 -1.12 .22M-.84 .16C-.76 .22 -.68 .18 -.68 .12', '#8DBDAE', 1.5)
+      + w.drops([[-1.2, .8, .04], [-1.52, .54, .04], [-1.02, .84, .03], [-1.62, .3, .04], [-1.46, .72, .03]]);
+  },
+  lap(x, s) {
+    const w = at(x, s); return w.body('M-1.9 0C-1.2 0 -.6 -.04 -.34 .26C-.24 .46 -.34 .6 -.62 .46C-.6 .78 -.24 .94 .1 .9C.6 .84 1.2 .1 3.2 0', SEA)
+      + w.line('M-.7 .02C-.24 .08 .02 .3 0 .58M-.3 0C.1 .1 .26 .32 .22 .6', LIGHT, 2.2) + w.line('M.46 .62C.74 .44 1 .28 1.42 .13', LIGHT, 2)
+      + w.foam([[.06, .92, .07], [-.12, .92, .1], [-.3, .84, .12], [-.48, .7, .13], [-.6, .52, .12], [-.66, .36, .09]])
+      + w.foam([[-1.66, 0, .09], [-1.46, .07, .15], [-1.24, .03, .11], [-1.06, .1, .17], [-.84, .06, .13], [-.68, 0, .09]]);
+  }
+};
+DRAW.shore = DRAW.dump;
+DRAW.big = (x, s) => { const w = at(x, s); return DRAW.roll(x, s) + w.foam([[-.5, .5, .15], [-.62, .34, .17], [-.76, .2, .19], [-.98, .12, .2], [-1.22, .06, .16], [-1.42, .0, .1], [-.86, .44, .11], [-1.06, .36, .1]]) + w.line('M-.8 .3C-.72 .38 -.6 .34 -.6 .24M-1.08 .2C-1 .28 -.88 .24 -.88 .14', '#8DBDAE', 1.5) + w.drops([[-1.24, .34, .03], [-1.02, .56, .03], [-.86, .66, .03]]); };
+/* windblown peaks: sharp, leaning and capped with white */
+const peak = (x, s, y, fill) => { const w = at(x, s, y); return w.body('M-1.7 -.06C-.9 0 -.42 .2 -.24 1C.14 .62 .7 .06 1.7 -.06', fill) + w.line('M.06 .56C.3 .36 .56 .2 .9 .08', LIGHT, 1.8) + w.foam([[-.24, 1, .1], [-.32, .84, .14], [-.42, .66, .15], [-.54, .48, .13], [-.66, .34, .09], [-.24, .72, .1]]) + w.line('M-.12 1.04C.06 1.1 .24 1.06 .4 .96', FOAM, 2); };
+
+export function wavePic(b, face) {
+  const k = b.kind, onSand = ['shore', 'lap', 'surge', 'flat'].includes(k), s = k === 'big' ? cap(44 + face * 9, 58, 70) : k === 'lap' ? 30 : cap(22 + face * 21, 32, 58);
+  const x = k === 'lap' ? 100 : k === 'shore' ? 74 + s * .72 : cap(118 + b.pos * 150, 52 + 1.7 * s, k === 'big' ? 236 : W - 1.6 * s), out = []; let over = '';
+  const b0 = Math.max(101, x - 1.7 * s), bank = onSand || k === 'chop' || k === 'storm' ? '' : `L${n(b0)} 116C${n(b0 + (x - b0) * .45)} 116 ${n(b0 + (x - b0) * .5)} 105 ${n(x)} 105S${n(x + 1.1 * s)} 118 ${n(x + 1.7 * s)} 118`;   // the sandbank that trips it up
+  const sea = `<path d="M40 ${Y}H${W + 4}V${H + 4}H40Z" fill="${SEA}"/><path d="M40 ${Y + 13}C110 ${Y + 9} 150 ${Y + 17} 220 ${Y + 12}S310 ${Y + 15} ${W + 4} ${Y + 11}V${H + 4}H40Z" fill="${DEEP}"/>`;
+  const top = `<path d="M44 ${Y}H${W + 4}" stroke="${INK}" stroke-width="2.2"/>`;
+  const sand = `<path d="M-4 60C14 62 26 74 46 ${Y + 1}C62 ${Y + 13} 78 114 100 116${bank}L${W + 4} 121V${H + 6}H-4Z" fill="${SAND}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/><g fill="#B98B4E"><circle cx="9" cy="75" r="1.2"/><circle cx="20" cy="86" r="1.2"/><circle cx="31" cy="99" r="1.2"/><circle cx="12" cy="104" r="1.2"/><circle cx="52" cy="112" r="1.2"/></g>`;
+  const ripple = (px, py, c = LIGHT) => `<path d="M${px} ${py}q5 -4 10 0t10 0" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+  if (k === 'flat') out.push(ripple(96, Y + 7), ripple(150, Y + 8), ripple(214, Y + 6), ripple(276, Y + 8), wash(54, .72), `<g fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"><path d="M150 36q6 -7 11 0q5 -7 11 0M186 48q4 -5 8 0q4 -5 8 0"/></g>`);
+  else if (k === 'surge') {
+    out.push(swell(270, 16), `<path d="M6 57C20 54 40 60 64 64C120 72 170 86 236 88V96H40Z" fill="${SEA}"/><path d="M10 56C24 55 42 60 64 64C120 72 170 86 236 88" fill="none" stroke="${INK}" stroke-width="2.2"/><path d="M52 68C96 75 130 82 170 88M78 76C104 80 122 84 142 89" fill="none" stroke="${LIGHT}" stroke-width="2.2" stroke-linecap="round"/>`);
+    over = at(22, 20, 57).foam([[-.6, .02, .12], [-.42, .1, .19], [-.14, .02, .17], [.14, .07, .22], [.46, -.06, .17], [.74, -.1, .13], [1, -.18, .09]]) + at(22, 20, 57).drops([[-.78, .34, .05], [-.4, .5, .05]]) + `<path d="M60 65C66 66 72 67 78 68M88 70.500C92 71.500 95 72 99 73" stroke="${FOAM}" stroke-width="3" stroke-linecap="round" fill="none"/>`;
+  } else if (k === 'chop' || k === 'storm') {
+    const g = k === 'storm' ? 1.75 : 1;
+    for (const [px, q, dy, f] of k === 'storm' ? [[126, 27, -3, DEEP], [198, 31, -4, DEEP], [272, 29, -3, DEEP], [96, 20, 4, SEA], [162, 28, 5, SEA], [240, 34, 5, SEA], [318, 27, 4, SEA]] : [[112, 15, -2, DEEP], [170, 19, -2, DEEP], [214, 13, -2, DEEP], [288, 18, -2, DEEP], [84, 11, 3, SEA], [140, 21, 4, SEA], [192, 14, 4, SEA], [246, 23, 4, SEA], [316, 16, 4, SEA]]) out.push(peak(px, q * (k === 'storm' ? cap(.8 + face * .16, 1, 1.35) : cap(.75 + face * .3, .9, 1.25)), Y + dy, f));
+    if (g > 1) out.push(`<g stroke="${FOAM}" stroke-width="1.8" stroke-linecap="round" opacity=".9"><path d="M88 30h26M150 22h34M226 14h28M282 26h30M196 40h16"/></g>`);
+  } else {
+    if (x + 3.9 * s < W + 40) out.push(swell(x + 4 * s, s * .42));
+    if (k === 'big') out.push(bore(78, 24), bore(134, 32));
+    else if (k === 'roll' && x - 2.1 * s > 74) out.push(bore(76, 21));
+    if (x - 1.5 * s > 84 && k !== 'big' && !(k === 'roll' && x - 2.1 * s > 74)) out.push(DRAW[k](x, s), wash(66)); else out.push(DRAW[k](x, s));
+  }
+  const sun = `<circle cx="${k === 'flat' || onSand ? 268 : x > 190 ? 74 : 292}" cy="${k === 'storm' ? -60 : 28}" r="16" fill="#FBE3A6"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" fill="${k === 'storm' ? '#93A591' : SKY}"/>${sun}${sea}${top}${out.join('')}${sand}${over}</svg>`;
+}

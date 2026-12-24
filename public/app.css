@@ -111,8 +111,7 @@ details[open]>summary::after{transform:rotate(225deg)!important;margin-bottom:-5
 /* what the waves are doing */
 .wavebox{margin:12px 0 18px}
 .wtop{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.wtop b{font:400 25px/1.15 var(--sign)}.wtop span{flex:none;font-size:17px;font-weight:600;color:var(--soft)}
-.wavebox svg{display:block;width:100%;height:auto;margin-top:8px;border:solid var(--text);border-width:3px 3px 0;background:#A9CBB4}
-.wavebox .sea{fill:var(--sea)}.wavebox .sand{fill:#E8C284}.wavebox .wv{fill:#2F948A}.wavebox .fm{fill:#FFF9EA}.wavebox .wash{fill:none;stroke:#FFF9EA;stroke-width:4;stroke-linecap:round;stroke-dasharray:1 8}
+.wavebox svg{display:block;width:100%;height:auto;margin-top:8px;border:solid var(--text);border-width:3px 3px 0}
 .wavebox .ends{display:flex;justify-content:space-between;margin:0 0 9px;padding:2px 9px 3px;font-size:15.500px;font-weight:600;color:var(--ink);background:var(--text)}.wavebox strong{font-weight:700;color:var(--must)}.wavebox .aka{margin-top:5px;font-size:17px;color:var(--soft)}
 .bomgo{display:grid;place-items:center;width:100%;margin:2px 0 20px;color:var(--text);text-decoration:none}
 

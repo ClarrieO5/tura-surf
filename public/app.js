@@ -2,6 +2,7 @@ import { breaking, known, near, cleanSpot, readId, label, MONTHS, SIZE, clamp, n
 import { findBeach, fromLink, setupFind } from './find.js';
 import { installed, offerGuide, openGuide, setupInstall } from './install.js';
 import { createScene } from './scene3d.js';
+import { wavePic } from './wavepic.js';
 import { cleanName, greet } from './greet.js';
 
 /* ---------- load and save ---------- */
@@ -136,18 +137,6 @@ function dayBars() {
   const h = L[i], el = $('line'); if (!h) return;
   el.setAttribute('aria-valuemin', L[0].hour); el.setAttribute('aria-valuemax', L[n - 1].hour); el.setAttribute('aria-valuenow', h.hour);
   el.setAttribute('aria-valuetext', `${clock(h.hour)}, rating ${h.rating.toFixed(1)} out of 10, waves ${metres(h.face)}${isT && h.hour === nowH ? ', now' : ''}${w && !w.flat && !w.out ? w.best.hs.includes(h) ? ', in the best window' : w.worst.hs.includes(h) ? ', in the worst window' : '' : ''}`);
-}
-/* a little side view of the beach: sand on the left, and a wave breaking where and how it should */
-function wavePic(b, face) {
-  const W = 340, y = 34, s = b.kind === 'flat' ? 3 : clamp(7 + face * 8, 9, 25), x = ['shore', 'lap', 'surge', 'flat'].includes(b.kind) ? 38 + s : 58 + b.pos * (W - 116), n = v => v.toFixed(1), P = (...a) => a.map(([u, v]) => n(x + u * s) + ' ' + n(y - v * s)).join(' ');
-  const curl = `M${P([1.9, 0])}C${P([1.1, .1], [.8, .95], [.15, 1])}C${P([-.4, 1.03], [-.72, .74], [-.62, .3])}C${P([-.46, .6], [-.22, .72], [.02, .6])}C${P([.32, .46], [.16, .08], [-.3, 0])}Z`, hump = `M${P([-1.5, 0])}C${P([-.7, 0], [-.45, 1], [.05, 1])}C${P([.6, 1], [.9, 0], [2, 0])}Z`;
-  const foam = (u, v, q) => `<circle cx="${n(x + u * s)}" cy="${n(y - v * s)}" r="${n(q * s)}"/>`, hard = ['dump', 'barrel', 'shore', 'big'].includes(b.kind), shoreX = 34;
-  let wave = `<path class="wv" d="${hard ? curl : hump}"/>`;
-  if (b.kind === 'crumble' || b.kind === 'roll' || b.kind === 'lap') wave += `<g class="fm">${foam(-.1, .98, .2)}${foam(-.38, .8, .22)}${foam(-.62, .52, .22)}${b.kind === 'crumble' ? foam(-.84, .24, .22) : ''}</g>`;
-  if (hard) wave += `<g class="fm">${foam(-.62, .3, .13)}${foam(-.74, .06, .2)}${foam(-1.02, .04, .15)}${b.kind === 'dump' || b.kind === 'big' ? foam(-.5, .02, .22) + foam(-1.28, .03, .13) : ''}</g>`;
-  if (b.kind === 'chop' || b.kind === 'storm') wave = [.02, .24, .47, .68, .88].map((k, m) => { const u = 60 + k * (W - 90), q = (5 + (m * 7) % 5) * (b.kind === 'storm' ? 1.9 : 1); return `<path class="wv" d="M${n(u - q * 1.7)} ${y}Q${n(u - 2)} ${y - q * 2.1} ${n(u + q * 1.7)} ${y}Z"/><g class="fm"><circle cx="${n(u - 2)}" cy="${n(y - q * .95)}" r="2.4"/><circle cx="${n(u - 6)}" cy="${n(y - q * .6)}" r="1.9"/></g>`; }).join('');
-  const trail = !['flat', 'chop', 'storm', 'surge'].includes(b.kind) && x - 1.4 * s > shoreX + 16 ? `<path class="wash" d="M${shoreX + 8} ${y + 1}H${n(x - 1.4 * s)}"/>` : '';
-  return `<svg viewBox="0 0 ${W} 58" aria-hidden="true"><path class="sea" d="M${shoreX} ${y}H${W}V58H20Z"/><path class="sand" d="M0 22Q20 25 ${shoreX} ${y}L72 48Q90 53 ${W} 54V58H0Z"/>${trail}${wave}</svg>`;
 }
 function waveCard(h, at) {
   const b = breaking(h);
