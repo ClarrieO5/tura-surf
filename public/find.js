@@ -23,7 +23,7 @@ function matches(q) {
 async function lookUp(q) {
   const ask1 = async name => (await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=12&countryCode=AU&language=en&format=json`, { ms: 8000, tries: 2 })).results || [];
   const [rings, first] = await Promise.all([loadCoast(), ask1(q)]), short = q.replace(/ (beach|point|bay|surf)$/, '');
-  const coastal = l => l.filter(p => p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && ABBR[p.admin1] && nearCoast(rings, p.latitude, p.longitude));
+  const coastal = l => l.filter(p => p && Number.isFinite(p.latitude) && Number.isFinite(p.longitude) && ABBR[p.admin1] && !/^(PRK|RES|SCH|RSTN|AIR|HTL|STM|LK|RSV|MT|HLL|CRK)/.test(p.feature_code || '') && nearCoast(rings, p.latitude, p.longitude));
   let list = coastal(first); if (!list.length && short !== q && short.length > 2) list = coastal(await ask1(short));
   const out = [];
   for (const p of list) {
