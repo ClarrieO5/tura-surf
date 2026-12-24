@@ -140,7 +140,7 @@ function dayBars() {
 }
 function waveCard(h, at) {
   const b = breaking(h);
-  $('wave').innerHTML = `<p class="wtop"><b>${b.name}</b><span>${at === 'now' ? 'Now' : clock(h.hour)}</span></p>${wavePic(b, h.face)}<p class="ends" aria-hidden="true"><span>Shore</span><span>Out the back</span></p><p>${b.does}${['chop', 'storm', 'flat', 'big', 'shore'].includes(b.kind) ? '' : ` Breaking ${b.where}.`}${b.care ? ` <strong>${b.care}</strong>` : ''}</p><p class="aka">Also called ${b.aka.replace(/, ([^,]*)$/, ' or $1')}</p>`;
+  $('wave').innerHTML = `<p class="wtop"><b>${b.name}</b><span>${at === 'now' ? 'Now' : clock(h.hour)}</span></p>${wavePic(b, h.face, mood(h, today()))}<p class="ends" aria-hidden="true"><span>Shore</span><span>Out the back</span></p><p>${b.does}${['chop', 'storm', 'flat', 'big', 'shore'].includes(b.kind) ? '' : ` Breaking ${b.where}.`}${b.care ? ` <strong>${b.care}</strong>` : ''}</p><p class="aka">Also called ${b.aka.replace(/, ([^,]*)$/, ' or $1')}</p>`;
 }
 function tideChart() {
   const day = today(), A = day.all.filter(h => num(h.tide)); if (A.length < 20) { $('tide').innerHTML = '<p class="soft">No tide numbers for this day.</p>'; return; }

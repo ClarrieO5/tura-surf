@@ -1,6 +1,6 @@
 // Little inked side views of the beach: sand on the left, open sea on the right, and the kind of wave that is breaking today.
 // Every wave is drawn in its own units (u along, v up, 1 = its height) and travels to the left, towards the sand.
-const W = 340, H = 126, Y = 88, INK = '#0B2320', SEA = '#1F7A74', DEEP = '#15574F', LIGHT = '#4FB8A6', PALE = '#8FD6C4', FOAM = '#FFF9EA', SHADE = '#B9DCCB', SAND = '#E8C284', SKY = '#F0B765';
+const W = 340, H = 126, Y = 88, INK = '#0B2320', SEA = '#1F7A74', DEEP = '#15574F', LIGHT = '#4FB8A6', PALE = '#8FD6C4', FOAM = '#FFF9EA', SHADE = '#B9DCCB', SAND = '#E8C284';
 const n = v => +v.toFixed(1), cap = (v, a, b) => Math.min(b, Math.max(a, v));
 const at = (x, s, y = Y) => {
   const d = t => t.replace(/(-?[\d.]+) (-?[\d.]+)/g, (m, u, v) => n(x + u * s) + ' ' + n(y - v * s));
@@ -41,7 +41,7 @@ const DRAW = {
   barrel(x, s) {
     const w = at(x, s); return w.body('M-3 0C-2 0 -1.4 0 -.9 -.03C-.2 0 .42 .1 .4 .5C.36 .82 -.1 .92 -.5 .78C-.86 .64 -1.06 .4 -1.12 .06C-1.34 .5 -1.02 1.16 -.16 1.14C.6 1.12 1 .1 3 0', SEA)
       + w.shape('M-1.12 .06C-1.06 .4 -.86 .64 -.5 .78C-.1 .92 .36 .82 .4 .5C.42 .1 -.2 0 -.9 -.04Z', INK)
-      + w.shape('M-.98 .02C-.88 .34 -.68 .56 -.42 .66C-.1 .76 .2 .68 .22 .44C.22 .16 -.24 .06 -.84 .0Z', DEEP, 0) + w.shape('M-.84 .04C-.74 .28 -.56 .44 -.36 .5C-.14 .56 .02 .5 .02 .36C.02 .18 -.3 .1 -.72 .04Z', SEA, 0) + w.shape('M-.7 .07C-.6 .24 -.46 .34 -.34 .37C-.2 .4 -.12 .36 -.14 .27C-.18 .16 -.4 .1 -.6 .07Z', SKY, 0)
+      + w.shape('M-.98 .02C-.88 .34 -.68 .56 -.42 .66C-.1 .76 .2 .68 .22 .44C.22 .16 -.24 .06 -.84 .0Z', DEEP, 0) + w.shape('M-.84 .04C-.74 .28 -.56 .44 -.36 .5C-.14 .56 .02 .5 .02 .36C.02 .18 -.3 .1 -.72 .04Z', SEA, 0) + w.shape('M-.7 .07C-.6 .24 -.46 .34 -.34 .37C-.2 .4 -.12 .36 -.14 .27C-.18 .16 -.4 .1 -.6 .07Z', '@glow', 0)
       + w.line('M-.96 .5C-.7 .82 -.3 .98 .08 .94C.4 .9 .58 .7 .6 .42M-1.04 .66C-.78 1 -.4 1.08 -.02 1.04', LIGHT, 2.3) + w.line('M.56 .72C.8 .52 1.06 .32 1.5 .16M.78 .36C.94 .25 1.08 .17 1.28 .09', LIGHT, 2)
       + w.line('M-1.16 .16C-1.28 .56 -.98 1.09 -.16 1.08', FOAM, 3.2)
       + w.line('M-.1 1.22C.2 1.3 .5 1.28 .8 1.18M.24 1.12C.5 1.16 .72 1.12 .96 1.02M-.3 1.3C-.1 1.38 .1 1.4 .3 1.38', FOAM, 2.2)
@@ -68,7 +68,25 @@ DRAW.big = (x, s) => { const w = at(x, s); return DRAW.roll(x, s) + w.foam([[-.5
 /* windblown peaks: sharp, leaning and capped with white */
 const peak = (x, s, y, fill) => { const w = at(x, s, y); return w.body('M-1.7 -.06C-.9 0 -.42 .2 -.24 1C.14 .62 .7 .06 1.7 -.06', fill) + w.line('M.06 .56C.3 .36 .56 .2 .9 .08', LIGHT, 1.8) + w.foam([[-.24, 1, .1], [-.32, .84, .14], [-.42, .66, .15], [-.54, .48, .13], [-.66, .34, .09], [-.24, .72, .1]]) + w.line('M-.12 1.04C.06 1.1 .24 1.06 .4 .96', FOAM, 2); };
 
-export function wavePic(b, face) {
+/* the sky goes with the weather: two bands of paint that melt together through printed dots, a ringed sun, cut-out clouds */
+const SKIES = { clear: ['#4FA596', '#8CCBB6', '#F5E2B0'], low: ['#C2522F', '#EA8F4C', '#F9C876'], cloud: ['#7F9C8F', '#ABBDA6', '#DEDCBE'], rain: ['#516B62', '#768D80', '#A5B09B'] };
+let glow = SKIES.low[2];
+function sky(m, sx) {
+  const [a, c, e] = SKIES[m] || SKIES.clear, sun = m === 'clear' || m === 'low', sy = m === 'low' ? 56 : 30, dot = (id, r, f) => `<pattern id="${id}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2.5" cy="2.5" r="${r}" fill="${f}"/></pattern>`, strip = (y, f) => [3, 2.3, 1.6, 1].map((r, i) => `<rect y="${n(y + 4.6 * i)}" width="${W}" height="4.7" fill="url(#w${m}${f}${i})"/>`).join('');
+  const puffs = (x, y, k, lt, dk) => { const p = [[0, 0, 11], [13, -7, 14], [30, -9, 17], [47, -3, 13], [60, 2, 9]]; return `<g transform="translate(${x} ${y}) scale(${k})"><g fill="${dk}">${p.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="${q[2]}"/>`).join('')}<rect x="-8" y="0" width="74" height="11" rx="5.5"/></g><g fill="${lt}">${p.map(q => `<circle cx="${q[0] - 1.5}" cy="${q[1] - 2}" r="${q[2] - 2.4}"/>`).join('')}</g></g>`; };
+  const beams = sun ? `<g fill="url(#w${m}r)">${Array.from({ length: 14 }, (_, i) => { const t = i / 14 * 6.2832 + .12, q = .105; return `<path d="M${n(sx + 22 * Math.cos(t))} ${n(sy + 22 * Math.sin(t))}L${n(sx + 260 * Math.cos(t - q))} ${n(sy + 260 * Math.sin(t - q))}L${n(sx + 260 * Math.cos(t + q))} ${n(sy + 260 * Math.sin(t + q))}Z"/>`; }).join('')}</g>` : '';
+  glow = m === 'low' ? '#FBE3A6' : e;
+  return `<defs>${[3, 2.3, 1.6, 1].map((r, i) => dot(`w${m}a${i}`, r, a) + dot(`w${m}b${i}`, r, c)).join('')}${dot(`w${m}r`, 1.45, m === 'low' ? '#F9C876' : '#C9E6C9')}</defs><rect width="${W}" height="${H}" fill="${e}"/><rect width="${W}" height="66" fill="${c}"/><rect width="${W}" height="30" fill="${a}"/>${beams}${strip(30, 'a')}${strip(66, 'b')}`
+    + (sun ? `<circle cx="${sx}" cy="${sy}" r="19" fill="#E2703A"/><circle cx="${sx}" cy="${sy}" r="14.5" fill="#F2B632"/><circle cx="${sx}" cy="${sy}" r="10" fill="#FBE3A6"/>` : '')
+    + (m === 'clear' ? puffs(sx > 170 ? 26 : 236, 40, .62, '#FFF4DA', '#CFE3C9') : m === 'low' ? puffs(sx > 170 ? 40 : 230, 62, .7, '#FBD9A4', '#E58A4E') : puffs(26, 36, .9, m === 'rain' ? '#93A396' : '#EDEAD0', m === 'rain' ? '#5E776D' : '#B9C5AB') + puffs(118, 26, 1.05, m === 'rain' ? '#889A8D' : '#E4E3C8', m === 'rain' ? '#566F65' : '#AEBCA2') + puffs(238, 38, 1, m === 'rain' ? '#93A396' : '#EDEAD0', m === 'rain' ? '#5E776D' : '#B9C5AB'))
+    + `<path d="M${W + 4} ${Y}V66C318 64 306 67 296 74C288 80 272 84 262 ${Y}Z" fill="${m === 'rain' ? '#6A7A6C' : m === 'cloud' ? '#A08A6B' : '#C9753F'}" stroke="${INK}" stroke-opacity=".55" stroke-width="1.4"/><path d="M${W + 4} 70V63C318 61 306 64 296 72C310 72 326 69 ${W + 4} 70Z" fill="${m === 'rain' ? '#4F6457' : '#6F8747'}"/>`
+    + (m === 'rain' ? `<g stroke="${FOAM}" stroke-width="1.5" stroke-linecap="round" stroke-opacity=".7">${Array.from({ length: 26 }, (_, i) => `<path d="M${(i * 53) % 336 + 4} ${(i * 31) % 66 + 4}l-3 10"/>`).join('')}</g>` : '');
+}
+/* life on the bottom */
+const weed = (x, y, k) => `<g fill="none" stroke-linecap="round"><path d="M${x} ${y}q-3 -5 0 -${9 * k}M${x + 4} ${y}q4 -5 1 -${12 * k}M${x + 8} ${y}q-1 -4 3 -${8 * k}" stroke="${INK}" stroke-width="4.4"/><path d="M${x} ${y}q-3 -5 0 -${9 * k}M${x + 4} ${y}q4 -5 1 -${12 * k}M${x + 8} ${y}q-1 -4 3 -${8 * k}" stroke="#8DA64F" stroke-width="2"/></g>`;
+const fish = (x, y, k = 1) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-8 0C-4 -5 3 -4.5 6 -.8L11 -4V4L6 .8C3 4.500 -4 5 -8 0Z" fill="#F2B632" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>`;
+
+export function wavePic(b, face, weather) {
   const k = b.kind, onSand = ['shore', 'lap', 'surge', 'flat'].includes(k), s = k === 'big' ? cap(44 + face * 9, 58, 70) : k === 'lap' ? 30 : cap(22 + face * 21, 32, 58);
   const x = k === 'lap' ? 100 : k === 'shore' ? 74 + s * .72 : cap(118 + b.pos * 150, 52 + 1.7 * s, k === 'big' ? 236 : W - 1.6 * s), out = []; let over = '';
   const b0 = Math.max(101, x - 1.7 * s), bank = onSand || k === 'chop' || k === 'storm' ? '' : `L${n(b0)} 116C${n(b0 + (x - b0) * .45)} 116 ${n(b0 + (x - b0) * .5)} 105 ${n(x)} 105S${n(x + 1.1 * s)} 118 ${n(x + 1.7 * s)} 118`;   // the sandbank that trips it up
@@ -90,6 +108,6 @@ export function wavePic(b, face) {
     else if (k === 'roll' && x - 2.1 * s > 74) out.push(bore(76, 21));
     if (x - 1.5 * s > 84 && k !== 'big' && !(k === 'roll' && x - 2.1 * s > 74)) out.push(DRAW[k](x, s), wash(66)); else out.push(DRAW[k](x, s));
   }
-  const sun = `<circle cx="${k === 'flat' || onSand ? 268 : x > 190 ? 74 : 292}" cy="${k === 'storm' ? -60 : 28}" r="16" fill="#FBE3A6"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect width="${W}" height="${H}" fill="${k === 'storm' ? '#93A591' : SKY}"/>${sun}${sea}${top}${out.join('')}${sand}${over}</svg>`;
+  const m = k === 'storm' && (weather === 'clear' || !weather) ? 'cloud' : weather || 'clear', bg = sky(m, k === 'flat' || onSand ? 246 : x > 190 ? 74 : 262), floor = k === 'chop' || k === 'storm' ? '' : weed(302, 121, 1) + weed(114, 117, .7) + fish(onSand ? 214 : cap(x + 1.7 * s, 170, 248), k === 'big' ? 100 : 106) + fish(onSand ? 236 : cap(x + 1.7 * s, 170, 248) + 22, k === 'big' ? 104 : 111, .72);
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bg}${sea}${top}${out.join('').replace(/@glow/g, glow)}${sand}${floor}${over}</svg>`;
 }

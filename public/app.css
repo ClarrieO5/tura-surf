@@ -185,7 +185,7 @@ button.pick:active{transform:translateX(4px)}button.pick.back:active{transform:t
 /* wildlife: postcards, and fins for the shark chance */
 .wild{display:grid;gap:38px;padding-top:20px;padding-bottom:20px}
 .pic{position:relative;border:7px solid var(--text);background:var(--text)}
-.pic img{display:block;width:100%;height:220px;object-fit:cover;filter:sepia(.42) saturate(1.05) hue-rotate(-8deg)}
+.pic img{display:block;width:100%;height:220px;object-fit:cover}
 .pic div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 12px;padding:8px 6px 2px;color:var(--ink);background:var(--text)}
 .pic h2{font:600 18px/1.2 var(--read)}
 .level{font:400 29px/1.1 var(--sign)}
