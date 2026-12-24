@@ -266,7 +266,7 @@ body{background-color:var(--bg)}
 @media(prefers-reduced-motion:reduce){.inst[open]{animation:none}}
 .inst .head{display:grid;grid-template-columns:60px 1fr;gap:14px;align-items:start}.inst .head img{border-radius:13px}
 .inst .head h2{margin-bottom:5px}.inst .head p{font-size:17px;line-height:1.35;color:var(--soft)}
-.two{display:grid;grid-template-columns:1fr 1fr}.two button{min-height:46px;font-size:18px;text-align:center}.inst h2:focus{outline:none}
+.two{display:grid;grid-template-columns:1fr 1fr}.two button{min-height:46px;font-size:18px;text-align:center}.inst h2:focus{outline:none}.inst h2,.pick .n,.pick h2,.msg h2{text-wrap:balance}
 .inst ol{list-style:none;margin:0;padding:0;display:grid;gap:15px}.inst li{display:grid;grid-template-columns:46px 1fr;gap:13px;align-items:center}.inst li p{line-height:1.3}
 .inst li .btn,.inst li .line{margin-top:10px;width:100%}.inst b{font-weight:700}
 .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:var(--ink);background:var(--text)}

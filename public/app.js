@@ -106,6 +106,7 @@ function dayBars() {
   if (ni >= 0) out.push(`<path class="nowline" d="M${nx.toFixed(1)} ${top - 9}V${base + 9}"/><path class="nowdot" d="M${nx.toFixed(1)} ${top - 10}h${nx > W - 20 ? -13 : 13}l${nx > W - 20 ? 4 : -4} 5 ${nx > W - 20 ? -4 : 4} 5h${nx > W - 20 ? 13 : -13}z"/><rect class="nowpill" x="${(px - 22).toFixed(1)}" y="${base + 8}" width="44" height="21" rx="3"/><text class="nowtext" x="${px.toFixed(1)}" y="${base + 23}">Now</text>`);
   if (i >= 0) { const c = (i + .5) * cw, hw = 53, bx = clamp(c, hw + 1, W - hw - 1), hh = L[i], t = tier(hh.rating); out.push(`<g class="tip"><path d="M${(bx - hw).toFixed(1)} 6q0 -5 5 -5h${2 * hw - 10}q5 0 5 5v18q0 5 -5 5H${(c + 6).toFixed(1)}l-6 7l-6 -7H${(bx - hw + 5).toFixed(1)}q-5 0 -5 -5z"/><text x="${(bx - hw + 9).toFixed(1)}" y="21">${clock(hh.hour)}</text><rect class="c${t}" x="${(bx + hw - 44).toFixed(1)}" y="4" width="40" height="22" rx="3"/><text class="${t === 1 ? 'pale' : ''}" x="${(bx + hw - 24).toFixed(1)}" y="21" text-anchor="middle">${hh.rating.toFixed(1)}</text></g>`); }
   L.forEach((h, k) => { const x = (k + .5) * cw; if (h.hour % 3 === 0 && (ni < 0 || Math.abs(x - px) > 45)) out.push(`<text class="ax" x="${x.toFixed(1)}" y="${base + 23}">${clock(h.hour).replace(' ', '')}</text>`); });
+  $('line').classList.remove('go');   // only a new day, beach or level makes the boards rise, not a slide
   $('line').innerHTML = `<svg width="${W}" height="${base + 31}" viewBox="0 0 ${W} ${base + 31}" aria-hidden="true">${out.join('')}</svg>`;
   const h = L[i], el = $('line'); if (!h) return;
   el.setAttribute('aria-valuemin', L[0].hour); el.setAttribute('aria-valuemax', L[n - 1].hour); el.setAttribute('aria-valuenow', h.hour);
@@ -143,6 +144,7 @@ function render() {
   const isOn = q => day.date === state.now.date && state.now.hour >= q.from && state.now.hour < q.to, mid = q => isOn(q) ? state.now.hour : q.hs[Math.floor((q.hs.length - 1) / 2)].hour;
   const live = q => isOn(q) ? ', on now' : '';
   const card = (t, q, full) => `<button class="pick t${tier(q.rating)}${full ? ' full' : ''}${t.startsWith('Worst') ? ' back' : ''}" data-hour="${mid(q)}"><h2>${t}</h2><span class="t">${shortSpan(q)}</span><span class="r">${pill(q.rating)}${word(q.rating)}</span><span class="n">${esc(shortWhy(q))}</span></button>`;
+  $('picks').classList.remove('go');
   if (!w) $('picks').innerHTML = '<div class="pick full"><h2>Done for today</h2><span class="n">It’s too close to dark to head out. Tap tomorrow to plan ahead.</span></div>';
   else {
     const reasons = [...new Set(day.light.filter(h => h.danger && (day.date !== state.now.date || h.hour >= state.now.hour)).map(h => h.danger.toLowerCase().replace(' for beginners', '')))].join(', ');
