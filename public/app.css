@@ -24,6 +24,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 .flat{background:center 42%/cover no-repeat}
 .sea::after{content:"";position:absolute;inset:0 0 42%;background:linear-gradient(rgba(6,18,28,.60),rgba(6,18,28,.40) 62%,rgba(6,18,28,.26) 82%,transparent)}
 .dry .sea{visibility:hidden}
+.dry .sea:has(~.hello:not([hidden])){visibility:visible}
 
 /* ---------- top ---------- */
 .top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:14px;height:calc(var(--bar) + var(--safe-t));padding:var(--safe-t) var(--pad) 0}
