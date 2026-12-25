@@ -102,11 +102,11 @@ function rate(h, rider, tidePos, tide) {
   const wind = curve(MESS[rider], h.mess) * curve(GUST[rider], num(h.gust) ? h.gust : h.wind);
   const wet = num(tidePos) ? 1 - (TIDES[tide] === undefined ? .16 : .30) * Math.pow(Math.min(1, Math.abs(tidePos - (TIDES[tide] ?? .5)) / .5), 1.5) : .94;
   let r = 10 * size * power * wind * wet, danger = '';
-  if (h.storm) { danger = 'Thunderstorm risk'; r = Math.min(r, 1); }
+  if (h.storm) { danger = 'Storm risk'; r = Math.min(r, 1); }
   else if (h.gust >= 60) { danger = 'Dangerous wind'; r = Math.min(r, 1); }
   else if (h.warned) { danger = 'Surf warning'; r = Math.min(r, rider === 'beginner' ? 1 : 3); }
   else if (rider === 'beginner' && h.gust >= 45) { danger = 'Too windy for beginners'; r = Math.min(r, 2); }
-  else if (h.face >= (rider === 'beginner' ? 1.8 : 4)) { danger = rider === 'beginner' ? 'Too big for beginners' : 'Dangerously big'; r = Math.min(r, 2); }
+  else if (h.face >= (rider === 'beginner' ? 1.8 : 4)) { danger = rider === 'beginner' ? 'Too big for beginners' : 'Way too big'; r = Math.min(r, 2); }
   return { r: Math.round(r * 10) / 10, danger, parts: { size, power, wind, tide: wet } };
 }
 
@@ -219,7 +219,7 @@ function why(w, rider, bad) {
   const avg = k => w.hs.reduce((s, h) => s + h[k], 0) / w.hs.length;
   const face = avg('face'), wind = Math.round(avg('wind')), mid = w.hs[Math.floor(w.hs.length / 2)];
   const danger = w.hs.find(h => h.danger), gust = Math.round(Math.max(...w.hs.map(h => h.gust || 0)));
-  if (danger) return danger.danger + (/wind/.test(danger.danger) ? `, gusts to ${gust} km/h.` : danger.danger === 'Thunderstorm risk' ? '. Stay out of the water.' : `, about ${metres(face)}.`);
+  if (danger) return danger.danger + (/wind/.test(danger.danger) ? `, gusts to ${gust} km/h.` : danger.danger === 'Storm risk' ? '. Stay out of the water.' : `, about ${metres(face)}.`);
   const size = sizeWord(face);
   const shifts = w.hs.some(h => h.kind !== mid.kind);
   const windy = wind <= 7 ? 'Hardly any wind.' : shifts ? `${wind} km/h wind that changes direction.` : mid.kind === 'offshore' ? `${wind} km/h wind off the land keeps it ${avg('windScore') > .7 ? 'clean' : 'clean but gusty'}.` : mid.kind === 'onshore' ? `${wind} km/h wind off the sea ${wind > 14 ? 'makes it choppy' : 'adds a bit of chop'}.` : `${wind} km/h wind across the beach.`;

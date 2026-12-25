@@ -224,7 +224,7 @@ function renderHour(soon, fresh) {
   showSea({ mood: mood(h, day), face: Math.max(.12, h.face), period: h.period, wind: h.wind, off: h.off, code: h.code, hol: b.hol, day: clamp((h.hour + .5 - day.rise) / (day.set - day.rise), 0, 1), rain: h.rain, west: spot.face > 180 });
   $('at').textContent = isNow ? 'Right now' : `${isT ? 'Today' : o.name}, ${clock(h.hour)}`;
   $('rate').textContent = h.rating.toFixed(1); $('rword').textContent = h.danger || word(h.rating); $('hero').className = 'hero t' + tier(h.rating) + (h.danger || h.rating < 2 ? ' bad' : '');
-  $('size').textContent = metres(h.face); $('sword').textContent = sizeWord(h.face).toLowerCase();
+  $('size').textContent = h.face >= 9.95 ? Math.round(h.face) + ' m' : metres(h.face); $('sword').textContent = sizeWord(h.face).toLowerCase();
   const next = day.tides.find(t => t.t > h.hour + (isNow ? state.now.min / 60 : 0)), i = day.all.findIndex(q => q.hour === h.hour), up = next ? next.high : (day.all[i + 1] || h).tide > (day.all[i + 1] ? h : day.all[i - 1]).tide;
   const n = (v, f = Math.round) => num(v) ? f(v) : '–', stat = (k, v, note) => `<div><dt>${k}</dt><dd>${v}</dd><small>${note}</small></div>`, wet = h.rain >= .2;
   $('stats').innerHTML =
