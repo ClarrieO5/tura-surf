@@ -81,7 +81,7 @@ const mood = (h, day) => h.rain >= .2 || h.code >= 95 ? 'rain' : h.hour < day.ri
 function showSea(o) {
   lastSea = o; if (!o) return; const words = `A ${metres(o.face)} wave breaking, to scale`;
   if (sea3d) { fit(); sea3d.set(o); $('gl').setAttribute('aria-label', words); roll(); }
-  else { $('flat').style.backgroundImage = `url(sea-${o.mood}${o.face >= 1.7 ? '-big' : ''}.webp)`; $('flat').setAttribute('aria-label', words); }
+  else { const sky = o.off < 0 && o.wind >= 20 ? { cloud: 'rough', clear: 'windy' }[o.mood] || o.mood : o.mood; $('flat').style.backgroundImage = `url(sea-${sky}${o.face >= 1.7 ? '-big' : ''}.webp)`; $('flat').setAttribute('aria-label', `The sea with ${metres(o.face)} waves`); }
 }
 /* before there is a forecast: a clean little wave in the light it is outside right now */
 { const h = new Date().getHours(); showSea({ mood: h < 7 ? 'dawn' : h >= 18 ? 'dusk' : 'clear', face: 1.5, period: 11, wind: 8, off: 1, code: 1, hol: .8, day: h < 7 ? .03 : h >= 18 ? .97 : .4, rain: 0 }); }
