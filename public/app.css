@@ -115,6 +115,14 @@ svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-l
 #hourList>div{box-shadow:0 1px var(--rule)}
 #hourList>div.sel{background:var(--lift)}
 #hourList>div.old{opacity:.6}
+.sort{margin:14px 0 6px}
+.bigs{padding:0;margin:14px calc(var(--pad)*-1) 0;list-style:none}.bigs li{box-shadow:0 1px var(--rule)}
+.bigs button{display:grid;grid-template-columns:104px minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:74px;padding:10px var(--pad);text-align:left;font-variant-numeric:tabular-nums}
+.bigs .d b{display:block;font-size:18px;font-weight:700;line-height:1.2}.bigs .d span,.bigs .s span{font-size:15px;color:var(--mute);font-stretch:88%}
+.bigs .s b{font-size:22px;font-weight:750;color:var(--foam);font-stretch:100%;margin-right:3px}
+.bigs i{display:block;height:6px;margin-top:7px;border-radius:3px;background:var(--foam);opacity:.85}
+#bigLead{margin-top:12px;font-size:18px;text-wrap:balance}#bigNote{margin-top:16px}
+@media (max-width:374px){.bigs button{grid-template-columns:92px minmax(0,1fr) auto;gap:10px}.bigs .s b{display:block}}
 .hrow .tag{display:block;font-size:14px;line-height:1.1;font-stretch:80%;color:var(--c5)}
 .hrow .tag.poor{color:#FF9C84}.hrow .tag.weak{color:var(--c3)}.hrow .tag.now{color:var(--sun)}
 .v{display:flex;align-items:center;gap:7px}.v svg,.akey svg{width:19px;height:19px;stroke:none;fill:var(--mute)}

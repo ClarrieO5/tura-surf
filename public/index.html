@@ -95,10 +95,14 @@
 
   <section data-tab="hours" class="page" hidden>
     <h2 id="hoursTitle">Hour by hour</h2>
+    <div class="seg sort" role="group" aria-label="Sort by"><button data-sort="time" aria-pressed="true">By time</button><button data-sort="size" aria-pressed="false">By wave size</button></div>
+    <div id="bySize" hidden><p class="lead" id="bigLead"></p><ol class="bigs" id="bigs"></ol><p class="soft" id="bigNote"></p></div>
+    <div id="byTime">
     <div class="hours"><div class="hrow head" aria-hidden="true"><span>Time</span><span>Score</span><span>Waves</span><span>Wind, km/h</span><span>Air</span></div><div id="hourList"></div></div>
     <p class="akey"><span class="off"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z"/></svg>Off the land, cleaner</span><span class="on"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z"/></svg>Off the sea, bumpier</span></p>
     <button class="line wide" id="earlier" hidden>Show earlier hours</button>
     <div class="block"><h2>Tide</h2><div id="tide"></div></div>
+    </div>
   </section>
 
   <section data-tab="beaches" class="page" hidden>

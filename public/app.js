@@ -76,7 +76,7 @@ let lastSea = null, covered = false, seaKey = '', seaCut = 0;
 const onSurf = () => !document.querySelector('[data-tab=surf]').hidden;
 /* where the horizon sits, and how much of the sea shows above the panel: the rest isn't drawn, so phones stay cool */
 const fit = () => { if (!sea3d) return; const part = wide.matches || !$('hello').hidden || !$('msg').hidden || $('app').hidden ? 1 : Math.min(1, ($('hero').offsetHeight + 12) / Math.max(1, $('sea').offsetHeight)); sea3d.frame(wide.matches ? .56 : .46, part); };
-function roll() { fit(); if (sea3d) !document.hidden && !still.matches && (onSurf() && !covered || wide.matches || !$('hello').hidden || !$('msg').hidden) ? sea3d.start() : sea3d.stop(); }
+function roll() { fit(); if (sea3d && still.matches && lastSea && onSurf()) sea3d.set(lastSea, true); if (sea3d) !document.hidden && !still.matches && (onSurf() && !covered || wide.matches || !$('hello').hidden || !$('msg').hidden) ? sea3d.start() : sea3d.stop(); }
 const mood = (h, day) => h.rain >= .2 || h.code >= 95 ? 'rain' : h.hour < day.rise + 1 ? 'dawn' : h.hour + 1 > day.set - .5 ? 'dusk' : h.code >= 3 ? 'cloud' : 'clear';
 function showSea(o) {
   lastSea = o; if (!o) return; const words = `A ${metres(o.face)} wave breaking, to scale`;
@@ -279,8 +279,26 @@ async function sightings() {
     el.innerHTML = !q.last ? `${none} logged on iNaturalist within ${q.within} km in the last three months. Most are never logged.` : `<b>Last one logged:</b> ${esc(q.last.name)}, ${when(q.last.date)}${q.last.km !== null ? `, about ${Math.max(1, q.last.km)} km from here` : ''}. ${q.n > 1 ? `${q.n} in the last three months within ${q.within} km. ` : ''}<a href="${esc(q.last.url)}" target="_blank" rel="noopener">See it on iNaturalist</a>`;
   }
 }
-let showOld = false;
+let showOld = false, sortBy = 'time';
+/* each day's biggest stretch of waves still to come, biggest day first */
+function bigSpells() {
+  return cur().days.map(d => {
+    const L = d.light.filter(h => d.date !== state.now.date || h.hour >= state.now.hour); if (!L.length) return null;
+    const top = L.reduce((a, h) => h.face > a.face ? h : a), k = L.indexOf(top), same = h => h.face >= top.face * .94; let a = k, z = k;
+    while (a > 0 && same(L[a - 1])) a--; while (z < L.length - 1 && same(L[z + 1])) z++;
+    return { date: d.date, top, all: a === 0 && z === L.length - 1 && L.length > 5, from: L[a].hour, to: L[z].hour + 1 };
+  }).filter(Boolean).sort((p, q) => q.top.face.toFixed(1) - p.top.face.toFixed(1) || (p.date < q.date ? -1 : 1));
+}
+function sizeRows() {
+  const S = bigSpells(), max = Math.max(.6, ...S.map(s => s.top.face)), when = s => s.all ? s.date === state.now.date ? 'Rest of the day' : 'All day' : shortSpan(s), tied = S.filter(s => metres(s.top.face) === metres(S[0].top.face)).map(s => dayLabel(s.date)), names = tied.map((n, i) => i && n === 'Tomorrow' ? 'tomorrow' : n);
+  $('hoursTitle').textContent = 'Biggest waves first';
+  $('bigLead').textContent = !S.length ? 'Nothing left to show yet.' : tied.length > 3 ? `Up to ${metres(S[0].top.face).replace(' ', '\u00a0')}, and much the same on ${tied.length} days.` : `${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) + ' are' : names[0] + ' is'} the biggest, at ${metres(S[0].top.face).replace(' ', '\u00a0')}.`;
+  $('bigs').innerHTML = S.map(s => `<li><button data-peak="${s.date}" data-hour="${s.top.hour}"><span class="d"><b>${dayLabel(s.date)}</b><span>${when(s)}</span></span><span class="s"><span><b>${metres(s.top.face)}</b> ${sizeWord(s.top.face).toLowerCase()}</span><i style="width:${Math.max(3, s.top.face / max * 100).toFixed(1)}%"></i></span>${pill(s.top.rating)}</button></li>`).join('');
+  $('bigNote').textContent = `Bigger isn’t always better. The coloured score is how good it is for a ${state.rider === 'beginner' ? 'beginner' : 'confident surfer'}. Tap a day to see its waves.`;
+}
 function hourRows() {
+  for (const b of document.querySelectorAll('[data-sort]')) b.setAttribute('aria-pressed', b.dataset.sort === sortBy);
+  $('bySize').hidden = sortBy !== 'size'; $('byTime').hidden = sortBy === 'size'; if (sortBy === 'size') { sizeRows(); return; }
   const day = today(), isT = day.date === state.now.date, marks = windowsOf(day), rows = day.light.filter(h => !isT || showOld || h.hour >= state.now.hour || h.hour === state.hour), zone = k => marks.find(b => k >= b.a && k < b.a + b.n);
   $('hoursTitle').textContent = dayLabel(day.date) + ', hour by hour';
   $('earlier').hidden = !isT || rows.length === day.light.length && !showOld; $('earlier').textContent = showOld ? 'Hide earlier hours' : 'Show earlier hours';
@@ -534,7 +552,9 @@ function start() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.rider) { state.rider = b.dataset.rider; keepChoices(); render(); return; }
     if (b.dataset.beach) { choose(lookup(b.dataset.beach) || state.data.spots.find(q => q.id === b.dataset.beach), { date: b.dataset.date }); if (location.hash && location.hash !== '#surf') location.hash = 'surf'; else window.scrollTo(0, 0); return; }
-    if (b.dataset.date) { state.date = b.dataset.date; state.hour = null; render(); const c = $('days').querySelector('[aria-pressed=true]'); if (c) c.focus({ preventScroll: true }); return; }
+    if (b.dataset.sort) { sortBy = b.dataset.sort; hourRows(); return; }
+    if (b.dataset.peak) { state.date = b.dataset.peak; state.hour = +b.dataset.hour; render(); location.hash = 'surf'; window.scrollTo(0, 0); return; }   // go and look at the biggest hour
+    if (b.dataset.date) { sortBy = 'time'; state.date = b.dataset.date; state.hour = null; render(); const c = $('days').querySelector('[aria-pressed=true]'); if (c) c.focus({ preventScroll: true }); return; }
     if (b.dataset.who) { switchTo(+b.dataset.who); return; }
     if (b.id === 'earlier') { showOld = !showOld; hourRows(); return; }
     if (b.dataset.row) { const y = b.getBoundingClientRect().top; setHour(+b.dataset.row); const nb = document.querySelector(`[data-row="${b.dataset.row}"]`); window.scrollBy(0, nb.getBoundingClientRect().top - y); nb.focus({ preventScroll: true }); return; }
