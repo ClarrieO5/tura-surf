@@ -64,7 +64,7 @@ function confirm(spot, from) {
 }
 function rose() {
   const near8 = Math.round(draft.spot.face / 45) % 8 * 45;
-  $('rose').innerHTML = POINTS.map(p => p ? `<button type="button" data-face="${BEARING[p]}" aria-pressed="${BEARING[p] === near8}" aria-label="${compass(BEARING[p])}">${p}</button>` : `<span aria-hidden="true"><svg viewBox="-20 -20 40 40" width="58" height="58"><path transform="rotate(${draft.spot.face})" d="M0 -17L11 13L0 6L-11 13Z" fill="#F2B632"/></svg></span>`).join('');
+  $('rose').innerHTML = POINTS.map(p => p ? `<button type="button" data-face="${BEARING[p]}" aria-pressed="${BEARING[p] === near8}" aria-label="${compass(BEARING[p])}">${p}</button>` : `<span aria-hidden="true"><svg viewBox="-20 -20 40 40" width="58" height="58"><path transform="rotate(${draft.spot.face})" d="M0 -17L11 13L0 6L-11 13Z" fill="#FFB489"/></svg></span>`).join('');
   $('facingSays').textContent = `Looks out to the ${compass(draft.spot.face)}.`;
 }
 async function setFace(deg) {

@@ -9,8 +9,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0B2723",
-  "theme_color": "#0B2723",
+  "background_color": "#06161F",
+  "theme_color": "#06161F",
   "categories": [
     "weather",
     "sports",

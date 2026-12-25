@@ -69,31 +69,49 @@ function beachWave(spot, parts) {
   const period = et / e;
   return { face: 0.39 * Math.pow(9.81, 0.2) * Math.pow(period * e, 0.4), period };
 }
+/* ---------- the score ----------
+   Four things multiplied together, so one bad thing can't hide behind three good ones: size, power (the gap between waves), wind and tide.
+   Every curve slides, so a small change in the forecast never makes the score jump. Storms are the one exception. */
 const SIZE = {
-  beginner: [[.2, 0], [.35, .45], [.5, .85], [.6, 1], [1, 1], [1.3, .7], [1.6, .35], [1.9, .12], [2.3, 0]],
-  confident: [[.3, 0], [.5, .15], [.8, .5], [1.1, .85], [1.3, 1], [2.2, 1], [2.8, .8], [3.5, .5], [4.5, .2], [5.5, 0]]
+  beginner: [[.2, 0], [.35, .35], [.5, .8], [.65, 1], [1.05, 1], [1.3, .74], [1.6, .42], [1.8, .22], [2.1, .08], [2.4, 0]],
+  confident: [[.3, 0], [.5, .1], [.8, .42], [1.1, .8], [1.35, 1], [2.2, 1], [2.8, .82], [3.5, .46], [4, .2], [5, 0]]
 };
+const POWER = {   // seconds between waves
+  beginner: [[3, .25], [4, .36], [5, .5], [6, .66], [7, .78], [8, .87], [10, .96], [12, 1]],
+  confident: [[3, .15], [4, .25], [5, .38], [6, .52], [7, .65], [8, .76], [10, .91], [12, 1]]
+};
+const MESS = {    // how much wind is roughing up the waves, in km/h: all of it when it is off the sea, almost none when it is off the land
+  beginner: [[5, 1], [10, .78], [15, .58], [20, .40], [25, .26], [30, .15], [40, .05]],
+  confident: [[5, 1], [10, .76], [15, .54], [20, .35], [25, .21], [30, .12], [40, .04]]
+};
+const GUST = {    // too gusty to be safe or any fun, whichever way it blows
+  beginner: [[28, 1], [36, .72], [42, .42], [45, .22], [55, .1], [65, .03]],
+  confident: [[42, 1], [50, .72], [56, .42], [60, .2], [75, .05]]
+};
+const TIDES = { low: .12, mid: .5, high: .88 };
 function windInfo(spot, speed, gust, from) {
   const eff = Math.max(speed, (num(gust) ? gust : speed) * 0.65);
   const off = Math.cos(rad(angle(from, spot.face + 180)));       // 1 = straight off the land, -1 = straight off the sea
-  const mess = eff * Math.pow((1 - off) / 2, 0.8) + Math.max(0, eff - 28) * 0.6;
+  const mess = eff * Math.pow((1 - off) / 2, 0.8) + Math.max(0, eff - 24) * 0.6;
   const kind = off > 0.5 ? 'offshore' : off < -0.5 ? 'onshore' : 'cross-shore';
-  return { score: clamp(1 - (mess - 4) / 24, 0.05, 1), kind, off };
+  return { score: clamp(1 - (mess - 4) / 24, 0.05, 1), kind, off, mess };
 }
-function rate(h, rider, tidePos) {
-  const size = curve(SIZE[rider], h.face), per = curve([[4, .25], [5, .35], [7, .6], [9, .82], [11, 1]], h.period);
-  const tide = num(tidePos) ? 1 - 0.8 * Math.abs(tidePos - 0.5) : 0.8;
-  let r = 10 * Math.pow(size, .7) * Math.pow(h.windScore, .4) * Math.pow(per, .12) * Math.pow(tide, .05);
-  let danger = '';
+/* tide: 'low', 'mid' or 'high' if someone who knows the beach has said which it likes. Otherwise mid, which suits most sandy beaches. */
+function rate(h, rider, tidePos, tide) {
+  const size = curve(SIZE[rider], h.face), power = curve(POWER[rider], h.period);
+  const wind = curve(MESS[rider], h.mess) * curve(GUST[rider], num(h.gust) ? h.gust : h.wind);
+  const wet = num(tidePos) ? 1 - (TIDES[tide] === undefined ? .16 : .30) * Math.pow(Math.min(1, Math.abs(tidePos - (TIDES[tide] ?? .5)) / .5), 1.5) : .94;
+  let r = 10 * size * power * wind * wet, danger = '';
   if (h.storm) { danger = 'Thunderstorm risk'; r = Math.min(r, 1); }
   else if (h.gust >= 60) { danger = 'Dangerous wind'; r = Math.min(r, 1); }
+  else if (h.warned) { danger = 'Surf warning'; r = Math.min(r, rider === 'beginner' ? 1 : 3); }
   else if (rider === 'beginner' && h.gust >= 45) { danger = 'Too windy for beginners'; r = Math.min(r, 2); }
   else if (h.face >= (rider === 'beginner' ? 1.8 : 4)) { danger = rider === 'beginner' ? 'Too big for beginners' : 'Dangerously big'; r = Math.min(r, 2); }
-  return { r: Math.round(r * 10) / 10, danger };
+  return { r: Math.round(r * 10) / 10, danger, parts: { size, power, wind, tide: wet } };
 }
 
 /* ---------- words ---------- */
-const word = r => r < 2 ? 'Skip it' : r < 4 ? 'Scrappy' : r < 6 ? 'Rideable' : r < 8 ? 'Fun' : 'Cracking';
+const word = r => r < 2 ? 'Skip it' : r < 4 ? 'Poor' : r < 6 ? 'Rideable' : r < 8.5 ? 'Fun' : 'Cracking';
 const sizeWord = m => m < .2 ? 'Flat' : m < .35 ? 'Ankle high' : m < .55 ? 'Knee high' : m < .8 ? 'Thigh high' : m < 1.05 ? 'Waist high' : m < 1.35 ? 'Chest high' : m < 1.6 ? 'Shoulder high' : m < 1.9 ? 'Head high' : m < 2.6 ? 'Overhead' : m < 3.4 ? 'Well overhead' : 'Double overhead';
 const compass = d => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
 const metres = m => m.toFixed(1) + ' m';
@@ -107,7 +125,7 @@ const suit = t => t >= 22 ? 'Boardies' : t >= 19 ? 'Springsuit' : t >= 16 ? 'Ste
 const uvWord = u => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
 const gapWord = p => p < 7 ? 'Short, weak' : p < 10 ? 'Medium' : 'Long, strong';
 const windWord = k => k === 'offshore' ? 'Off the land' : k === 'onshore' ? 'Off the sea' : 'Side-on';
-const tier = r => r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : r < 8 ? 4 : 5;
+const tier = r => r < 2 ? 1 : r < 4 ? 2 : r < 6 ? 3 : r < 8.5 ? 4 : 5;
 
 /* ---------- turn the forecast into days ---------- */
 function nowIn(tz) {
@@ -117,7 +135,7 @@ function nowIn(tz) {
 const dayOf = date => { const [y, m, d] = date.split('-').map(Number); return { name: DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()], d, m: m - 1 }; };
 const hm = iso => +iso.slice(11, 13) + +iso.slice(14, 16) / 60;
 
-function buildSpot(spot, sea, wx, rider, tune = 1) {
+function buildSpot(spot, sea, wx, rider, tune = 1, { tide, warned = () => false } = {}) {
   const S = sea.hourly, W = wx.hourly, at = new Map(W.time.map((t, i) => [t, i])), days = [];
   const rain24 = i => { let s = 0; for (let k = Math.max(0, i - 24); k < i; k++) s += W.precipitation[k] || 0; return s; };
   const dates = [...new Set(S.time.map(t => t.slice(0, 10)))];
@@ -137,13 +155,13 @@ function buildSpot(spot, sea, wx, rider, tune = 1) {
       const ok = num(S.wave_height[i]) && num(W.wind_speed_10m[w]) && num(W.wind_direction_10m[w]);
       const hour = +t.slice(11, 13);
       const h = { hour, ok, tide: S.sea_level_height_msl[i], sst: S.sea_surface_temperature[i], sea: S.wave_height[i], seaDir: S.wave_direction[i], air: W.temperature_2m[w], rain: W.precipitation[w], rain24: rain24(w), code: W.weather_code[w] || 0, wind: W.wind_speed_10m[w], gust: W.wind_gusts_10m[w], from: W.wind_direction_10m[w], uv: W.uv_index[w] };
-      if (ok) { Object.assign(h, beachWave(spot, parts)); h.face *= tune; const wi = windInfo(spot, h.wind, h.gust, h.from); h.windScore = wi.score; h.kind = wi.kind; h.off = wi.off; }
+      if (ok) { Object.assign(h, beachWave(spot, parts)); h.face *= tune; const wi = windInfo(spot, h.wind, h.gust, h.from); h.windScore = wi.score; h.kind = wi.kind; h.off = wi.off; h.mess = wi.mess; h.warned = warned(spot, date); }
       all.push(h);
     });
     const lv = all.map(h => h.tide).filter(num), lo = Math.min(...lv), hi = Math.max(...lv);
     all.forEach((h, i) => { h.storm = [i - 1, i, i + 1].some(k => all[k] && all[k].code >= 95); });
     for (const h of all) h.tidePos = hi > lo && num(h.tide) ? (h.tide - lo) / (hi - lo) : NaN;
-    for (const h of all) if (h.ok) Object.assign(h, (({ r, danger }) => ({ rating: r, danger }))(rate(h, rider, h.tidePos)));
+    for (const h of all) if (h.ok) Object.assign(h, (({ r, danger, parts }) => ({ rating: r, danger, parts }))(rate(h, rider, h.tidePos, tide)));
     const light = all.filter(h => h.ok && h.hour >= Math.floor(rise) && h.hour <= Math.floor(set));
     if (light.length < 6) continue;
     days.push({ date, rise, set, all, light, tides: tideTurns(all) });
@@ -185,7 +203,7 @@ function windows(day, fromHour) {
       if (okL && (!okR || sign * L > sign * R)) a--; else b++;
     }
     const hs = core.slice(a, b);
-    return { from: hs[0].hour, to: hs[hs.length - 1].hour + 1, rating: Math.round(mean(hs) * 10) / 10, hs };
+    return { from: hs[0].hour, to: hs[hs.length - 1].hour + 1, rating: (sign > 0 ? Math.max : Math.min)(...hs.map(h => h.rating)), hs };
   };
   let best = pick(1), worst = pick(-1, best.hs);
   if (fromHour) {   // part way through the day's best window: stay with it while what is left is still about the best going
@@ -320,11 +338,13 @@ function brief(w, spot) {
 /* ---------- where the forecast comes from ---------- */
 const SEA_VARS = 'wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_period,swell_wave_direction,secondary_swell_wave_height,secondary_swell_wave_period,secondary_swell_wave_direction,wind_wave_height,wind_wave_period,wind_wave_direction,sea_surface_temperature,sea_level_height_msl';
 const WX_VARS = 'temperature_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index';
+const OTHERS = ['ecmwf_wam025', 'ncep_gfswave025', 'meteofrance_wave', 'gwam'];   // four weather services' own wave forecasts, to see if they agree
 const OCEAN = s => s.sea.join() + s.tz;
 const oceans = spots => [...new Map(spots.map(s => [OCEAN(s), s])).values()];   // beaches close together share a point out at sea
 const sources = spots => {
   const q = (list, lat, lon) => `latitude=${list.map(lat)}&longitude=${list.map(lon)}&timezone=${list.map(s => encodeURIComponent(s.tz))}&forecast_days=8`, sea = oceans(spots);
-  return [`https://marine-api.open-meteo.com/v1/marine?${q(sea, s => s.sea[0], s => s.sea[1])}&hourly=${SEA_VARS}`, `https://api.open-meteo.com/v1/forecast?${q(spots, s => s.lat, s => s.lon)}&hourly=${WX_VARS}&daily=sunrise,sunset&past_days=1`];
+  return [`https://marine-api.open-meteo.com/v1/marine?${q(sea, s => s.sea[0], s => s.sea[1])}&hourly=${SEA_VARS}`, `https://api.open-meteo.com/v1/forecast?${q(spots, s => s.lat, s => s.lon)}&hourly=${WX_VARS}&daily=sunrise,sunset&past_days=1`,
+    `https://marine-api.open-meteo.com/v1/marine?${q(sea, s => s.sea[0], s => s.sea[1])}&hourly=wave_height&models=${OTHERS}`];
 };
 /* the same list in our own web address, for the shared copy */
 const MAX_SPOTS = 12;
@@ -343,17 +363,27 @@ async function getJSON(url, { f = fetch, ms = 12000, tries = 1 } = {}) {
   }
 }
 async function openMeteo(spots, opts) {
-  const [sea, wx] = (await Promise.all(sources(spots).map(u => getJSON(u, opts)))).map(j => Array.isArray(j) ? j : [j]);
-  return { at: Date.now(), sea, wx };
+  const list = j => Array.isArray(j) ? j : [j], [a, b, c] = sources(spots), extra = getJSON(c, opts).then(list).catch(() => null);
+  const [sea, wx] = (await Promise.all([a, b].map(u => getJSON(u, opts)))).map(list), alt = await extra;
+  return { at: Date.now(), sea, wx, ...(alt && alt.length === sea.length ? { alt: alt.map(q => ({ hourly: Object.fromEntries(Object.entries(q.hourly || {}).filter(([k]) => k === 'time' || k.startsWith('wave_height'))) })) } : {}) };
 }
 const goodData = (d, spots = d && d.spots) => !!d && Array.isArray(spots) && spots.length > 0 && Array.isArray(d.sea) && Array.isArray(d.wx) && d.sea.length === oceans(spots).length && d.wx.length === spots.length && d.sea.every(s => s.hourly) && d.wx.every(w => w.hourly && w.daily);
+/* how much the weather services agree about a stretch of hours: the lowest and highest wave height out at sea, and how sure that makes it */
+function agree(data, spot, date, hs) {
+  const q = data.alt && data.alt[oceans(data.spots).map(OCEAN).indexOf(OCEAN(spot))]; if (!q || !hs.length) return null;
+  const at = hs.map(h => q.hourly.time.indexOf(`${date}T${String(h.hour).padStart(2, '0')}:00`)).filter(i => i >= 0), v = [];
+  for (const k in q.hourly) if (k !== 'time') { const l = at.map(i => q.hourly[k][i]).filter(num); if (l.length && l.length === at.length) v.push(l.reduce((s, x) => s + x, 0) / l.length); }
+  if (v.length < 2) return null;
+  const lo = Math.min(...v), hi = Math.max(...v), gap = (hi - lo) / Math.max(.6, (hi + lo) / 2);
+  return { lo, hi, n: v.length, sure: gap < .22 || hi - lo < .15 ? 2 : gap < .45 ? 1 : 0 };
+}
 /* every beach, every day from today, with its best and worst times. Each beach runs on its own clock. */
-function buildAll(data, rider, tune = {}, clockIn = nowIn) {
+function buildAll(data, rider, tune = {}, clockIn = nowIn, { tide = {}, warned } = {}) {
   const pts = oceans(data.spots).map(OCEAN);
   return data.spots.map((s, i) => {
-    const now = clockIn(s.tz), days = buildSpot(s, data.sea[pts.indexOf(OCEAN(s))], data.wx[i], rider, tune[s.id] || 1).filter(d => d.date >= now.date);
+    const now = clockIn(s.tz), days = buildSpot(s, data.sea[pts.indexOf(OCEAN(s))], data.wx[i], rider, tune[s.id] || 1, { tide: tide[s.id], warned }).filter(d => d.date >= now.date);
     for (const d of days) d.win = windows(d, d.date === now.date ? now.hour : 0);
     return { spot: s, days };
   });
 }
-export { breaking, WAVES, shortSpan, suit, uvWord, gapWord, windWord, shortWhy, KNOWN, STATES, known, near, apart, dress, cleanSpot, pickedId, readId, label, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, nowIn, dayOf, why, shark, sharkInfo, whale, tropics, affects, brief, getJSON, openMeteo, goodData, spotQuery, readQuery, buildAll };
+export { agree, TIDES, inOz, breaking, WAVES, shortSpan, suit, uvWord, gapWord, windWord, shortWhy, KNOWN, STATES, known, near, apart, dress, cleanSpot, pickedId, readId, label, MONTHS, SIZE, clamp, num, word, sizeWord, compass, metres, clock, clockMin, span, esc, wetsuit, tier, nowIn, dayOf, why, shark, sharkInfo, whale, tropics, affects, brief, getJSON, openMeteo, goodData, spotQuery, readQuery, buildAll };

@@ -1,6 +1,5 @@
-@font-face{font-family:"Knewave";src:url(fonts/knewave.woff2) format("woff2");font-display:swap}
-@font-face{font-family:"Barlow";src:url(fonts/barlow-500.woff2) format("woff2");font-weight:500;font-display:swap}
-:root{color-scheme:dark}body{margin:0;background:#12352F;color:#F8E9CA;font:500 18px/1.5 Barlow,system-ui,sans-serif}
-header{background:linear-gradient(#F2B632 0 6px,#E2703A 0 12px,#F8E9CA 0 16px,transparent 0) 0 100%/100% 16px no-repeat,#0B2723;padding-bottom:16px}header div,main{max-width:640px;margin:0 auto;padding:16px}
-h1,h2{font-family:Knewave,Barlow,sans-serif;font-weight:400;line-height:1.2}h1{font-size:30px;margin:0}h2{font-size:23px;margin:30px 0 6px}
-p,ul{margin:0 0 10px}ul{padding-left:20px}a{color:#F2B632;text-underline-offset:3px}
+@font-face{font-family:Anybody;src:url(fonts/anybody.woff2) format("woff2");font-weight:400 800;font-stretch:75% 150%;font-display:swap}
+:root{color-scheme:dark}body{margin:0;background:#06161F;color:#F4EFE6;font:500 18px/1.5 Anybody,system-ui,sans-serif;font-stretch:88%}
+header div,main{max-width:640px;margin:0 auto;padding:16px}
+h1,h2{font-weight:700;font-stretch:112%;line-height:1.2}h1{font-size:30px;margin:0}h2{font-size:23px;margin:30px 0 6px}
+p,ul{margin:0 0 10px}ul{padding-left:20px}a{color:#F4EFE6;text-decoration-color:#FFB489;text-underline-offset:3px}

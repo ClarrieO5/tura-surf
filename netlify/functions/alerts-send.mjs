@@ -7,7 +7,7 @@ import { getVapid, send } from "../lib/webpush.mjs";
 
 export const nextDay = d => new Date(Date.parse(d + "T00:00Z") + 864e5).toISOString().slice(0, 10);
 export function messageFor(rec, spot, data, tomorrow, surfWarning, clockIn) {   // surfWarning: true, false, or null when BOM's list can't be seen
-  const b = buildAll(data, rec.rider, { [spot.id]: rec.tune }, clockIn).find(x => x.spot.id === spot.id);
+  const b = buildAll(data, rec.rider, { [spot.id]: rec.tune }, clockIn, { tide: { [spot.id]: rec.tide } }).find(x => x.spot.id === spot.id);
   const d = b && b.days.find(x => x.date === tomorrow), w = d && d.win;
   if (!w || w.out || w.best.rating < rec.min) return null;
   const crocs = tropics(spot, +tomorrow.slice(5, 7) - 1).some(t => t.kind === "croc");

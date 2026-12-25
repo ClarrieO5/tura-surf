@@ -1,10 +1,10 @@
 // Good-surf alerts.
 // GET  /api/alerts -> { key } the public key a phone needs to turn alerts on (made once, kept in Netlify Blobs)
-// POST /api/alerts -> { op: "on", id, sub, beach, rider, min, tune, spot } save this phone and send a hello
+// POST /api/alerts -> { op: "on", id, sub, beach, rider, min, tune, tide, spot } save this phone and send a hello
 //                     (spot is only needed for a beach that isn't on the app's own list)
 //                     { op: "off", id } forget this phone
 import { getStore } from "@netlify/blobs";
-import { cleanSpot, known, SIZE } from "../../public/model.js";
+import { cleanSpot, known, SIZE, TIDES } from "../../public/model.js";
 import { cleanSub, getVapid, send } from "../lib/webpush.mjs";
 
 const MAX_PHONES = 1000;
@@ -30,7 +30,7 @@ export default async req => {
   const tune = Number.isFinite(b.tune) ? Math.min(1.6, Math.max(.6, b.tune)) : 1;
   const st = await send(sub, { title: "Surf alerts are on", body: `You'll hear at 6 pm if ${spot.name} looks good for tomorrow.`, tag: "hello", url: "./?beach=" + spot.id }, await getVapid(store));
   if (st >= 300) return json({ ok: false, error: "phone not reachable", status: st }, 502);
-  await store.setJSON(k, { sub, beach: spot.id, ...(known(spot.id) ? {} : { spot }), rider: b.rider, min: b.min, tune, at: Date.now() });
+  await store.setJSON(k, { sub, beach: spot.id, ...(known(spot.id) ? {} : { spot }), rider: b.rider, min: b.min, tune, ...(typeof b.tide === "string" && Object.hasOwn(TIDES, b.tide) ? { tide: b.tide } : {}), at: Date.now() });
   return json({ ok: true });
 };
 export const config = { path: "/api/alerts", rateLimit: { windowLimit: 20, windowSize: 60, aggregateBy: ["ip", "domain"] } };

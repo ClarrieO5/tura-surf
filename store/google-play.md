@@ -40,10 +40,12 @@ Pick any beach in Australia and SurfNod tells you the best and worst time to sur
 
 - Best and worst times for about a week ahead
 - Ratings for beginners or confident surfers
-- Wave size drawn to scale next to a person
+- A moving 3D sea that matches the forecast
+- See what makes up each score: size, power, wind and tide
 - What the waves are doing: dumpers, rollers, barrels and more, and how far out they break
 - Air and water temperature, wind, tide and UV, hour by hour
-- Shark and whale chances, with the reasons behind them
+- Shark and whale chances, with the reasons and recent sightings nearby
+- A coast map showing the best beach each day
 - Rough-day warnings, with a link to the official BOM ones
 - Croc and stinger reminders up north
 - A 6 pm message when tomorrow looks good

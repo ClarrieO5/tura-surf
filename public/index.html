@@ -5,16 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SurfNod</title>
 <meta name="description" content="Best and worst surf times, waves, water temperature, sharks and whales for any beach in Australia.">
-<meta name="theme-color" content="#0B2723">
+<meta name="theme-color" content="#06161F">
 <meta name="color-scheme" content="dark">
-<link rel="preload" href="fonts/knewave.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="model.js">
 <link rel="modulepreload" href="scene3d.js">
-<link rel="modulepreload" href="wavepic.js">
 <link rel="modulepreload" href="find.js">
 <link rel="modulepreload" href="beaches.js">
-<link rel="modulepreload" href="coast.js">
 <meta property="og:title" content="SurfNod">
 <meta property="og:description" content="Best and worst surf times for any beach in Australia.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,118 +24,138 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<div class="sea" id="sea"><canvas id="gl" role="img"></canvas><div class="flat" id="flat" role="img" hidden></div></div>
+
 <div class="hello" id="hello" role="dialog" aria-modal="true" aria-labelledby="ask" hidden>
-  <img src="welcome.webp" alt="" width="900" height="1600">
   <form id="nameForm" hidden autocomplete="on">
     <p class="brand">SurfNod</p>
     <label for="name" id="ask">What’s your name?</label>
     <input id="name" name="given-name" type="text" maxlength="20" autocomplete="given-name" autocapitalize="words" spellcheck="false" enterkeyhint="go">
-    <p class="tiny">Your name stays on this phone.</p>
     <button class="btn wide" id="nameGo">Let’s go</button>
-    <button class="link" type="button" id="nameSkip">Skip</button>
+    <p class="tiny">Your name stays on this phone. <button class="link" type="button" id="nameSkip">Skip</button></p>
   </form>
   <button class="hi" id="hi" hidden><span class="hi1" id="hi1"></span><span class="hi2" id="hi2" aria-live="polite"></span></button>
 </div>
-<dialog class="inst" id="inst" aria-labelledby="instTitle">
-  <div class="head"><img src="icon-192.png" alt="" width="60" height="60"><div><h2 id="instTitle" tabindex="-1" autofocus>Put SurfNod on your phone</h2><p>It opens like any other app, works with no signal and can tell you when the surf’s good.</p></div></div>
-  <div class="rider two" id="instPick" role="group" aria-label="Choose your phone"><button type="button" data-phone="iphone" aria-pressed="false">iPhone</button><button type="button" data-phone="samsung" aria-pressed="false">Samsung</button></div>
+
+<dialog class="panel" id="inst" aria-labelledby="instTitle">
+  <div class="phead"><h2 id="instTitle" tabindex="-1" autofocus>Put SurfNod on your phone</h2></div>
+  <p class="soft">It opens like any other app, works with no signal and can tell you when the surf’s good.</p>
+  <div class="seg" id="instPick" role="group" aria-label="Choose your phone"><button type="button" data-phone="iphone" aria-pressed="false">iPhone</button><button type="button" data-phone="samsung" aria-pressed="false">Samsung</button></div>
   <ol id="instSteps"></ol>
   <button class="btn wide" type="button" id="instNow" hidden>Install SurfNod</button>
   <p class="soft" id="instNote"></p>
-  <button class="link" type="button" id="instClose">Not now</button>
+  <button class="line wide" type="button" id="instClose">Not now</button>
 </dialog>
-<dialog class="inst find" id="find" aria-labelledby="findTitle">
-  <div class="fhead"><h2 id="findTitle" tabindex="-1" autofocus>Where do you surf?</h2><button class="shut" type="button" id="findClose" aria-label="Close"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+<dialog class="panel find" id="find" aria-labelledby="findTitle">
+  <div class="phead"><h2 id="findTitle" tabindex="-1" autofocus>Where do you surf?</h2><button class="shut" type="button" id="findClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>
   <form id="findForm" autocomplete="off"><input id="q" type="search" maxlength="60" placeholder="Beach, suburb or town" aria-label="Search for a beach in Australia" spellcheck="false" enterkeyhint="search"><div id="found"></div></form>
-  <div id="facing" hidden><p class="soft" id="facingNote" hidden></p><p>Standing on the sand, which way do you look out to sea?</p><div class="rose" id="rose" role="group" aria-label="Direction the beach faces"></div><p class="says" id="facingSays" aria-live="polite"></p><button class="btn wide" type="button" id="facingGo">Use this beach</button><button class="link" type="button" id="facingBack">Back</button></div>
+  <div id="facing" hidden><p class="soft" id="facingNote" hidden></p><p>Standing on the sand, which way do you look out to sea?</p><div class="rose" id="rose" role="group" aria-label="Direction the beach faces"></div><p class="says" id="facingSays" aria-live="polite"></p><button class="btn wide" type="button" id="facingGo">Use this beach</button><button class="line wide" type="button" id="facingBack">Back</button></div>
 </dialog>
+<dialog class="panel" id="bring" aria-labelledby="bringTitle">
+  <div class="phead"><h2 id="bringTitle" tabindex="-1" autofocus>Bring your set-up over?</h2></div>
+  <p id="bringText"></p>
+  <button class="btn wide" type="button" id="bringGo">Bring it over</button>
+  <button class="line wide" type="button" id="bringNo">No thanks</button>
+</dialog>
+
 <header class="top" id="top">
-  <div class="bar">
-    <div class="beach"><p class="yo" id="yo" hidden></p><h1 id="beachName">SurfNod</h1><svg width="16" height="11" viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><button id="beachBtn" aria-haspopup="dialog" aria-label="Pick a beach"></button></div>
-    <div class="rider" role="group" aria-label="Rate the surf for"><button data-rider="beginner" aria-pressed="true">Beginner</button><button data-rider="confident" aria-pressed="false">Confident</button></div>
-  </div>
-  <div class="days" id="days" role="group" aria-label="Choose a day" hidden></div>
+  <div class="beach"><h1 id="beachName">SurfNod</h1><svg viewBox="0 0 18 12" aria-hidden="true"><path d="M2 2l7 7 7-7"/></svg><button id="beachBtn" aria-haspopup="dialog" aria-label="Pick a beach"></button></div>
+  <div class="rider" role="group" aria-label="Rate the surf for"><button data-rider="beginner" aria-pressed="true">Beginner</button><button data-rider="confident" aria-pressed="false">Confident</button></div>
 </header>
 
-<div class="msg" id="msg"><svg class="set" viewBox="0 0 120 60" aria-hidden="true"><path d="M-40 34c10-12 20-12 30 0s20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0"/><path d="M-40 48c10-12 20-12 30 0s20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0 20 12 30 0 20-12 30 0"/></svg><div class="msgpic" id="msgPic"></div><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button><button class="line" id="elsewhere" hidden>Pick another beach</button></div>
+<div class="msg" id="msg"><p id="msgText">Checking the swell…</p><button class="btn" id="retry" hidden>Try again</button><button class="line" id="elsewhere" hidden>Pick another beach</button></div>
 
 <main id="app" hidden>
-  <p class="stale" id="stale" hidden>No connection. This is the last forecast you loaded, so it may have changed.</p>
-
   <section data-tab="surf">
-    <details class="warn" id="warn" hidden><summary id="warnTitle"></summary><div id="warnBody"></div></details>
-    <details class="tropic" id="tropic" hidden><summary id="tropicTitle"></summary><div id="tropicBody"></div></details>
-    <div class="hero" id="hero"><canvas id="gl" role="img"></canvas><div id="scene"></div>
-      <div class="hud"><div><div class="wax"><svg viewBox="0 0 100 100" aria-hidden="true"><path class="edge" d="M96.5 50.0Q102.1 57.5 94.6 63.1Q97.8 71.9 89.1 75.1Q89.8 84.4 80.5 85.1Q78.4 94.2 69.3 92.3Q64.8 100.5 56.6 96.0Q50.0 102.6 43.4 96.0Q35.2 100.5 30.7 92.3Q21.6 94.2 19.5 85.1Q10.2 84.4 10.9 75.1Q2.2 71.9 5.4 63.1Q-2.1 57.5 3.5 50.0Q-2.1 42.5 5.4 36.9Q2.2 28.1 10.9 24.9Q10.2 15.6 19.5 14.9Q21.6 5.8 30.7 7.7Q35.2 -0.5 43.4 4.0Q50.0 -2.6 56.6 4.0Q64.8 -0.5 69.3 7.7Q78.4 5.8 80.5 14.9Q89.8 15.6 89.1 24.9Q97.8 28.1 94.6 36.9Q102.1 42.5 96.5 50.0Z"/><circle class="ring" cx="50" cy="50" r="41"/></svg><p class="when" id="at"></p><p class="score"><span id="rate"></span><small>out of 10</small></p></div><p class="say"><span class="verdict" id="rword"></span></p></div>
-      <div class="waves"><p class="when">Waves</p><p class="size" id="size"></p><p id="sword"></p></div></div>
+    <div class="hero" id="hero">
+      <p class="when" id="at"></p>
+      <p class="score"><span id="rate"></span><span class="sr"> out of 10</span></p>
+      <p class="word" id="rword"></p>
+      <p class="tip" id="tip"></p>
+      <div class="waves"><p id="size"></p><p id="sword"></p></div>
     </div>
-    <div class="time pad"><div id="line" role="slider" tabindex="0" aria-label="Time of day"></div></div>
-    <div class="picks pad" id="picks"></div>
-    <div class="pad"><div class="wavebox" id="wave"></div></div>
-    <div class="report"><h2 id="boardTitle"></h2><dl id="stats"></dl></div>
-    <div class="pad"><a class="line bomgo" id="bomGo" href="https://www.bom.gov.au/weather-and-climate/warnings-and-alerts" target="_blank" rel="noopener" hidden></a></div>
-    <div class="pad stack">
-      <div class="fix" id="tune" hidden><div id="tuneAsk"><p>At the beach? The real waves are…</p><div class="trio"><button data-tune="-10">Smaller</button><button data-tune="0" id="tuneOk">Spot on</button><button data-tune="10">Bigger</button></div></div><p id="tuneText"></p><button class="link" id="tuneReset" hidden>Undo</button></div>
-      <p class="patrol" id="patrol"></p>
-      <p class="soft" id="clockNote" hidden></p>
-      <div class="facebox" id="faceBox" hidden><p id="faceText"></p><button class="link" id="faceFix">Wrong way? Fix it</button></div>
+    <div class="time"><div id="line" role="slider" tabindex="0" aria-label="Time of day"></div></div>
+    <div class="sheet">
+      <p class="stale" id="stale" hidden>No connection. This is the last forecast you loaded, so it may have changed.</p>
+      <details class="warn" id="warn" hidden><summary id="warnTitle"></summary><div id="warnBody"></div></details>
+      <details class="warn hot" id="tropic" hidden><summary id="tropicTitle"></summary><div id="tropicBody"></div></details>
+      <dl class="facts" id="stats"></dl>
+      <div class="block" id="wave"></div>
+      <div class="block"><h2 id="whyTitle"></h2><div id="parts"></div></div>
+      <div class="block" id="sureBox"><h2>How sure is this?</h2><p id="sure"></p></div>
+      <div class="block"><h2>Before you go in</h2><p id="patrol"></p><div class="links"><a id="safeGo" target="_blank" rel="noopener">Patrol times on Beachsafe</a><a id="bomGo" target="_blank" rel="noopener"></a></div></div>
+      <div class="block fix"><h2 id="fixTitle"></h2>
+        <div id="tuneAsk"><p>At the beach now? The real waves are…</p><div class="seg"><button data-tune="-10">Smaller</button><button data-tune="0" id="tuneOk">Spot on</button><button data-tune="10">Bigger</button></div></div>
+        <p class="soft" id="tuneText"></p><button class="link" id="tuneReset" hidden>Undo</button>
+        <p id="tideAsk">Best tide here, if you know it</p><div class="seg" role="group" aria-labelledby="tideAsk"><button data-tide="low" aria-pressed="false">Low</button><button data-tide="mid" aria-pressed="false">Mid</button><button data-tide="high" aria-pressed="false">High</button><button data-tide="" aria-pressed="true">Not sure</button></div>
+        <div id="faceBox" hidden><p id="faceText"></p><button class="link" id="faceFix">Wrong way? Fix it</button></div>
+        <p class="soft" id="clockNote" hidden></p>
+      </div>
       <button class="btn wide" id="share">Send this to a mate</button>
     </div>
   </section>
 
-  <section data-tab="hours" hidden>
-    <div class="pad"><h2>Tide</h2><div id="tide"></div>
-    <h2 id="hoursTitle">Hour by hour</h2><p class="akey"><span><svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z" fill="#93CE7C"/></svg>Wind off the land, cleaner waves</span><span><svg width="16" height="16" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z" fill="#F27A5E"/></svg>Off the sea, bumpier</span></p></div>
-    <div class="hours"><div class="hrow head" aria-hidden="true"><span>Time</span><span>Rating</span><span>Waves</span><span>Wind</span><span>Air</span></div><div id="hours"></div></div>
-    <div class="pad"><button class="link" id="earlier" hidden>Show earlier hours</button></div>
+  <section data-tab="hours" class="page" hidden>
+    <h2 id="hoursTitle">Hour by hour</h2>
+    <div class="hours"><div class="hrow head" aria-hidden="true"><span>Time</span><span>Score</span><span>Waves</span><span>Wind, km/h</span><span>Air</span></div><div id="hourList"></div></div>
+    <p class="akey"><span class="off"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z"/></svg>Off the land, cleaner</span><span class="on"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9L6.500 7.500L0 3.500L-6.500 7.500Z"/></svg>Off the sea, bumpier</span></p>
+    <button class="line wide" id="earlier" hidden>Show earlier hours</button>
+    <div class="block"><h2>Tide</h2><div id="tide"></div></div>
   </section>
 
-  <section data-tab="beaches" hidden>
-    <div class="pad"><h2 id="coastTitle"></h2><div id="lead"></div></div>
+  <section data-tab="beaches" class="page" hidden>
+    <h2 id="coastTitle"></h2><p id="lead"></p>
+    <div class="map" id="map"><canvas id="mapc" aria-hidden="true"></canvas><div id="pins"></div></div>
     <ul class="coast" id="coast"></ul>
-    <div class="pad"><h2>This week</h2><div class="week" id="week"></div><button class="line wide" id="moreBeaches">Find another beach</button></div>
+    <button class="line wide" id="moreBeaches">Find another beach</button>
+    <div class="block"><h2>This week</h2><div class="week" id="week"></div></div>
   </section>
 
-  <section data-tab="wild" hidden>
-    <div class="pad wild">
-      <div><div class="pic"><img src="shark.webp" alt="A shark cruising just under the surface, fin above the water" width="1200" height="720" loading="lazy"><div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p></div></div><div class="meter" id="sharkMeter" role="img"></div><ul class="why" id="sharkWhy"></ul><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" id="sharkGo" href="https://beachsafe.org.au/" target="_blank" rel="noopener"></a></div>
-      <div><div class="pic"><img src="whale.webp" alt="A humpback whale leaping at sunset" width="1200" height="720" loading="lazy"><div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p></div></div><div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="soft" id="lookouts"></p></div>
-    </div>
+  <section data-tab="wild" class="page wild" hidden>
+    <div class="beast"><img src="shark.webp" alt="A shark’s fin cutting through grey water" width="900" height="1080" loading="lazy"><div><h2 id="sharkTitle"></h2><p class="level" id="sharkLabel"></p><div class="meter" id="sharkMeter" role="img"></div></div></div>
+    <ul class="why" id="sharkWhy"></ul><p class="seen" id="sharkSeen" hidden></p><p class="soft">A rough guess. Nobody can forecast a shark. Get out if you see baitfish or diving birds.</p><a class="btn wide" id="sharkGo" href="https://beachsafe.org.au/" target="_blank" rel="noopener"></a>
+    <div class="beast"><img src="whale.webp" alt="A humpback whale’s tail lifting out of the sea" width="900" height="1080" loading="lazy"><div><h2 id="whaleTitle"></h2><p class="level" id="whaleLabel"></p></div></div>
+    <div class="months" id="whaleBars" aria-hidden="true"></div><ul class="why" id="whaleWhy"></ul><p class="seen" id="whaleSeen" hidden></p><p class="soft" id="lookouts"></p>
   </section>
 
-  <section data-tab="more" hidden>
-    <div class="pad stack">
-      <div id="getApp"><img src="icon-192.png" alt="" width="64" height="64"><h2>Put it on your phone</h2><p class="soft">Open SurfNod like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
-      <div class="who"><h2>Who’s surfing?</h2><p class="soft">Each person keeps their own beach and level.</p><div class="names" id="names"></div><div class="duo"><button class="line" id="addName">Add a mate</button><button class="line" id="editName">Change name</button></div><button class="link" id="dropName" hidden></button></div>
-      <div class="alert"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Rideable or better</option><option value="6" selected>Fun or better</option><option value="8">Cracking only</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
-      <div class="fold">
-        <details><summary>What the colours mean</summary><div class="body"><ul class="key"><li><b class="pill p5">8+</b>Cracking</li><li><b class="pill p4">6–8</b>Fun</li><li><b class="pill p3">4–6</b>Rideable</li><li><b class="pill p2">2–4</b>Scrappy</li><li><b class="pill p1">0–2</b>Skip it, or not safe</li></ul></div></details>
+  <section data-tab="more" class="page" hidden>
+    <div class="block" id="getApp"><h2>Put it on your phone</h2><p>Open SurfNod like any other app, on iPhone or Samsung.</p><button class="btn wide" id="instOpen">Show me how</button></div>
+    <div class="block"><h2>Who’s surfing?</h2><p>Each person keeps their own beach and level.</p><div class="names" id="names"></div><div class="duo"><button class="line" id="addName">Add a mate</button><button class="line" id="editName">Change name</button></div><button class="link" id="dropName" hidden></button><button class="link" id="moveOut">Move this to another phone</button></div>
+    <div class="block"><h2>Good surf alerts</h2><p id="alertText"></p><label id="alertPick">Tell me when it’s <select id="min"><option value="4">Rideable or better</option><option value="6" selected>Fun or better</option><option value="8">8 or better</option></select></label><button class="btn wide" id="alertOn"></button><button class="link" id="alertOff" hidden>Turn off alerts</button></div>
+    <div class="fold">
+        <details><summary>What the colours mean</summary><div class="body"><ul class="key"><li><b class="pill p5">8.5+</b>Cracking</li><li><b class="pill p4">6 to 8.4</b>Fun</li><li><b class="pill p3">4 to 5.9</b>Rideable</li><li><b class="pill p2">2 to 3.9</b>Poor</li><li><b class="pill p1">0 to 1.9</b>Skip it, or not safe</li></ul></div></details>
         <details><summary>How the rating works</summary><div class="body">
-          <p>Wave size counts most, then wind, then the gap between waves, then tide. Beginner likes waves from knee to waist high. Confident likes chest high to a bit overhead.</p>
+          <p>Four things are multiplied together: size, power, wind and tide. One bad one drags the whole score down. Beginner likes soft waves from knee to waist high. Confident likes chest high to a bit overhead, with more power.</p>
+          <p>Power is the gap between waves. Ten seconds or more means a proper swell from far away. Under seven is weak, bumpy local chop.</p>
+          <p>Mid tide is best on most sandy beaches. If you know a beach likes low or high tide, set it on the Surf tab.</p>
           <p>Wave size is an estimate for the beach. It takes the forecast out at sea and adjusts it for which way the beach faces and what shelters it. Sandbanks move, so the real thing can be bigger or smaller.</p>
           <p>The wave type, such as dumpers or rollers, is a guess from wave size, the gap between waves, wind and tide. The app can’t see the sandbanks, so have a look before you go in.</p>
           <p>The direction of well-known beaches was set by hand. For anywhere else, the app works it out from a map of the coast, and you can fix it if it’s wrong.</p>
           <p>Best and worst times leave out the hour after sunrise and the hour before sunset, because shark safety advice says to stay out of the water at dawn and dusk.</p>
-          <p>Storms, strong gusts (45 km/h for beginners, 60 for confident) and waves too big for your level drop the rating to 2 or less.</p></div></details>
+          <p>Storms, strong gusts (45 km/h for beginners, 60 for confident) and waves too big for your level keep the score at 2 or less.</p></div></details>
         <details><summary>Where the numbers come from</summary><div class="body">
           <p>Waves, tide, water temperature, wind and weather are from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0), which uses models from Météo-France, Copernicus and national weather services.</p>
+          <p>“How sure is this?” compares the wave forecasts of four weather services: the European ECMWF, America’s NCEP, Météo-France and Germany’s DWD.</p>
+          <p>Shark and whale sightings are what people have logged on <a href="https://www.inaturalist.org/" target="_blank" rel="noopener">iNaturalist</a>. Most animals are never logged, so none on the list doesn’t mean none out there.</p>
           <p>The tide is a computer estimate. Use an official tide table for rock fishing or boating.</p>
           <p>Shark, croc and stinger advice is based on state government websites. Whale seasons are a guide from tourism and wildlife websites. Beach details link to Surf Life Saving Beachsafe, and the official warnings are on the Bureau of Meteorology’s website. The rough day warnings are this app’s own, worked out from the forecast. None of them made or checked this app.</p>
           <p>Place names are from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> through Open-Meteo (CC BY 4.0). The map of the coast is from <a href="https://www.soest.hawaii.edu/pwessel/gshhg/" target="_blank" rel="noopener">GSHHG</a> (LGPL).</p></div></details>
-      </div>
-      <div><p class="soft" id="updated"></p><button class="line wide" id="refresh">Refresh</button></div>
-      <p class="soft">A forecast can be wrong. Look at the water first, and swim between the flags. <a href="privacy.html">Privacy</a></p>
-    </div>
+</div>
+    <p class="soft" id="updated"></p><button class="line wide" id="refresh">Refresh</button>
+    <p class="soft">A forecast can be wrong. Look at the water first, and swim between the flags. <a href="privacy.html">Privacy</a></p>
   </section>
 </main>
 
-<nav class="tabs" id="tabs" aria-label="Sections" hidden>
-  <a href="#surf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19c4 0 5-3 6-7 1.300-5 5-8 9-7 3.500.8 4.700 4 3.400 6.300-1-1.700-3-2.300-4.700-1.400-2.600 1.400-2.200 5 .3 6.600 1.800 1.200 4 1.500 6 1.500"/><path d="M2 22.500h20" stroke-width="1.800"/></svg>Surf</a>
-  <a href="#hours"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.300"/><path d="M12 6.500V12l3.800 2.600"/></svg>Hours</a>
-  <a href="#beaches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.500 9c.8 4 .3 8.500-1.500 13M12.500 9C10 5.500 6.500 5 3.500 7.200M12.500 9C9 8.500 6 10 5 13.500M12.500 9c.2-3.800 2.800-6 6-5.800M12.500 9c3.500-1.800 7-.8 8.500 2M12.500 9c2.800.6 4.600 2.800 4.500 5.800M5 22h14"/></svg>Beaches</a>
-  <a href="#wild"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 16.500C6 9 10.500 4 18 2.800c-1.700 4.500-1 9.200 2.200 13.700Z"/><path d="M1.500 20.500c2-1.600 3.500-1.600 5.200 0s3.500 1.600 5.300 0 3.600-1.600 5.300 0 3.400 1.600 5.200 0"/></svg>Wildlife</a>
-  <a href="#more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.500c3-2.600 6-2.600 9 0s6 2.600 9 0M3 12.500c3-2.600 6-2.600 9 0s6 2.600 9 0M3 18.500c3-2.600 6-2.600 9 0s6 2.600 9 0"/></svg>More</a>
-</nav>
+<div class="dock" id="dock" hidden>
+  <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#surf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19.500c4 0 5-3 6-7 1.300-5 5-8 9-7 3.500.8 4.700 4 3.400 6.300-1-1.700-3-2.300-4.700-1.400-2.600 1.400-2.200 5 .3 6.600 1.800 1.200 4 1.500 6 1.500"/></svg>Surf</a>
+    <a href="#hours"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.800a9.200 9.200 0 1 0 0 18.400a9.200 9.200 0 0 0 0-18.400M12 7v5.200l3.600 2.400"/></svg>Hours</a>
+    <a href="#beaches"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.500s7.200-6.800 7.200-12.300a7.200 7.200 0 0 0-14.400 0c0 5.500 7.200 12.300 7.200 12.300M12 12a2.700 2.700 0 1 0 0-5.400 2.700 2.700 0 0 0 0 5.400"/></svg>Beaches</a>
+    <a href="#wild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 17C6.500 9.500 10.500 5 17.500 3.500c-1.600 4.500-1 9 2 13.500M2 20.800c1.700-1.400 3.200-1.400 5 0s3.300 1.400 5 0 3.300-1.400 5 0 3.300 1.400 5 0"/></svg>Wildlife</a>
+    <a href="#more"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</a>
+  </nav>
+</div>
 <div class="toast" id="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
