@@ -72,7 +72,7 @@ let sea3d = null; const still = matchMedia('(prefers-reduced-motion: reduce)'), 
 try { sea3d = createScene($('gl'), { scale: store.get('scale3', 1), learnt: k => store.set('scale3', k) }); } catch (e) { console.warn(e); }
 const flatSea = () => { sea3d = null; $('gl').hidden = true; $('flat').hidden = false; };
 if (!sea3d) flatSea(); else $('gl').addEventListener('webglcontextlost', () => { sea3d.stop(); flatSea(); showSea(lastSea); });
-let lastSea = null, covered = false;
+let lastSea = null, covered = false, seaKey = '', seaCut = 0;
 const onSurf = () => !document.querySelector('[data-tab=surf]').hidden;
 /* where the horizon sits, and how much of the sea shows above the panel: the rest isn't drawn, so phones stay cool */
 const fit = () => { if (!sea3d) return; const part = wide.matches || !$('hello').hidden || !$('msg').hidden || $('app').hidden ? 1 : Math.min(1, ($('hero').offsetHeight + 12) / Math.max(1, $('sea').offsetHeight)); sea3d.frame(wide.matches ? .56 : .46, part); };
@@ -80,6 +80,10 @@ function roll() { fit(); if (sea3d) !document.hidden && !still.matches && (onSur
 const mood = (h, day) => h.rain >= .2 || h.code >= 95 ? 'rain' : h.hour < day.rise + 1 ? 'dawn' : h.hour + 1 > day.set - .5 ? 'dusk' : h.code >= 3 ? 'cloud' : 'clear';
 function showSea(o) {
   lastSea = o; if (!o) return; const words = `A ${metres(o.face)} wave breaking, to scale`;
+  if (sea3d && sea3d.running && seaKey && o.key && seaKey !== o.key && !still.matches) {   // another day or beach: a quick fade, then a wave on its way in
+    $('gl').animate([{ opacity: 1 }, { opacity: 0, offset: .4 }, { opacity: 1 }], 460); clearTimeout(seaCut); seaCut = setTimeout(() => sea3d && sea3d.cut(), 180);
+  }
+  seaKey = o.key || seaKey;
   if (sea3d) { fit(); sea3d.set(o, still.matches); $('gl').setAttribute('aria-label', words); roll(); }
   else { const sky = o.off < 0 && o.wind >= 20 ? { cloud: 'rough', clear: 'windy' }[o.mood] || o.mood : o.mood; $('flat').style.backgroundImage = `url(sea-${sky}${o.face >= 1.7 ? '-big' : ''}.webp)`; $('flat').setAttribute('aria-label', `The sea with ${metres(o.face)} waves`); }
 }
@@ -221,7 +225,7 @@ function catchUp() {
 }
 function renderHour(soon, fresh) {
   const { spot } = cur(), day = today(), h = day.light.find(q => q.hour === state.hour), o = dayOf(day.date), isT = day.date === state.now.date, isNow = isT && h.hour === state.now.hour, b = breaking(h);
-  showSea({ mood: mood(h, day), face: Math.max(.12, h.face), period: h.period, wind: h.wind, off: h.off, code: h.code, hol: b.hol, day: clamp((h.hour + .5 - day.rise) / (day.set - day.rise), 0, 1), rain: h.rain, west: spot.face > 180 });
+  showSea({ key: spot.id + day.date, mood: mood(h, day), face: Math.max(.12, h.face), period: h.period, wind: h.wind, off: h.off, code: h.code, hol: b.hol, day: clamp((h.hour + .5 - day.rise) / (day.set - day.rise), 0, 1), rain: h.rain, west: spot.face > 180 });
   $('at').textContent = isNow ? 'Right now' : `${isT ? 'Today' : o.name}, ${clock(h.hour)}`;
   $('rate').textContent = h.rating.toFixed(1); $('rword').textContent = h.danger || word(h.rating); $('hero').className = 'hero t' + tier(h.rating) + (h.danger || h.rating < 2 ? ' bad' : '');
   $('size').textContent = h.face >= 9.95 ? Math.round(h.face) + ' m' : metres(h.face); $('sword').textContent = sizeWord(h.face).toLowerCase();

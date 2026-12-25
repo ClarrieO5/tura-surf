@@ -322,7 +322,7 @@ export function createScene(canvas, { maxDpr = 1.75, keep = false, scale = 1, le
   };
   return {
     set(o, calm) { goal = pack(o); if (!now || !raf) { now = { ...goal }; tau = null; draw(t0 || 2, calm ? { sec: 1 } : undefined); } },   // calm: no movement wanted, so show it mid-crash
-    start() { if (!raf && now) { last = performance.now(); raf = requestAnimationFrame(loop); } }, stop() { cancelAnimationFrame(raf); raf = 0; },
+    start() { if (!raf && now) { last = performance.now(); raf = requestAnimationFrame(loop); } }, stop() { cancelAnimationFrame(raf); raf = 0; }, cut() { if (goal) { now = { ...goal }; tau = START + .5; } },   // cut: a new day, with a wave on its way in
     still(o, t, view) { now = pack(o); draw(t, view); }, frame(f, part = 1) { horizon = f; shown = part; }, get running() { return !!raf; }
   };
 }
