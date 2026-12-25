@@ -80,7 +80,7 @@ function roll() { fit(); if (sea3d) !document.hidden && !still.matches && (onSur
 const mood = (h, day) => h.rain >= .2 || h.code >= 95 ? 'rain' : h.hour < day.rise + 1 ? 'dawn' : h.hour + 1 > day.set - .5 ? 'dusk' : h.code >= 3 ? 'cloud' : 'clear';
 function showSea(o) {
   lastSea = o; if (!o) return; const words = `A ${metres(o.face)} wave breaking, to scale`;
-  if (sea3d) { fit(); sea3d.set(o); $('gl').setAttribute('aria-label', words); roll(); }
+  if (sea3d) { fit(); sea3d.set(o, still.matches); $('gl').setAttribute('aria-label', words); roll(); }
   else { const sky = o.off < 0 && o.wind >= 20 ? { cloud: 'rough', clear: 'windy' }[o.mood] || o.mood : o.mood; $('flat').style.backgroundImage = `url(sea-${sky}${o.face >= 1.7 ? '-big' : ''}.webp)`; $('flat').setAttribute('aria-label', `The sea with ${metres(o.face)} waves`); }
 }
 /* before there is a forecast: a clean little wave in the light it is outside right now */
@@ -252,7 +252,7 @@ function howSure(h, day) {
 function restOfHour(h, day) {
   const { spot } = cur(), o = dayOf(day.date), isNow = day.date === state.now.date && h.hour === state.now.hour, at = isNow ? 'right now' : `${onDay(dayLabel(day.date)).replace(/^on /, '')}, ${clock(h.hour)}`, b = breaking(h);
   const far = ['chop', 'storm', 'flat', 'big', 'shore'].includes(b.kind) ? '' : ` Breaking ${b.where}.`, who = suits(b, h);
-  $('wave').innerHTML = `<h2>${b.name}</h2><img class="pro" src="wave-${b.kind}.webp" alt="${b.name}, seen from the sand" width="900" height="472"><p>${b.does}${far}${b.care ? ` <b>${b.care}</b>` : ''}${who ? ' ' + who : ''}</p><p class="aka">Also called ${b.aka.replace(/, ([^,]*)$/, ' or $1')}</p>`;
+  $('wave').innerHTML = `<h2>${b.name}</h2><img class="pro" src="wave-${b.kind}.webp" alt="${b.name} breaking" width="900" height="472"><p>${b.does}${far}${b.care ? ` <b>${b.care}</b>` : ''}${who ? ' ' + who : ''}</p><p class="aka">Also called ${b.aka.replace(/, ([^,]*)$/, ' or $1')}</p>`;
   whyParts(h); howSure(h, day); hourRows();
   const s = shark(spot, h, day, o.m), q = whale(spot, h, o.m);
   $('sharkTitle').textContent = `Shark chance, ${at}`; $('sharkLabel').textContent = s.label; $('sharkMeter').className = 'meter t' + ['', 5, 4, 3, 2, 1][s.n];
