@@ -294,7 +294,7 @@ function sizeRows() {
   $('hoursTitle').textContent = 'Biggest waves first';
   $('bigLead').textContent = !S.length ? 'Nothing left to show yet.' : tied.length > 3 ? `Up to ${metres(S[0].top.face).replace(' ', '\u00a0')}, and much the same on ${tied.length} days.` : `${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names.at(-1) + ' are' : names[0] + ' is'} the biggest, at ${metres(S[0].top.face).replace(' ', '\u00a0')}.`;
   $('bigs').innerHTML = S.map(s => `<li><button data-peak="${s.date}" data-hour="${s.top.hour}"><span class="d"><b>${dayLabel(s.date)}</b><span>${when(s)}</span></span><span class="s"><span><b>${metres(s.top.face)}</b> ${sizeWord(s.top.face).toLowerCase()}</span><i style="width:${Math.max(3, s.top.face / max * 100).toFixed(1)}%"></i></span>${pill(s.top.rating)}</button></li>`).join('');
-  $('bigNote').textContent = `Bigger isn’t always better. The coloured score is how good it is for a ${state.rider === 'beginner' ? 'beginner' : 'confident surfer'}. Tap a day to see its waves.`;
+  $('bigNote').textContent = `Bigger isn’t always better. The coloured score is just for those hours, so the day can have better times. Tap a day to see its waves.`;
 }
 function hourRows() {
   for (const b of document.querySelectorAll('[data-sort]')) b.setAttribute('aria-pressed', b.dataset.sort === sortBy);
